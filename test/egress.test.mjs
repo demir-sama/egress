@@ -40,6 +40,11 @@ test("buildFlags: unknown token with freeze authority is red; thin liquidity is 
   assert.ok(f.some((x) => x.code === "freeze" && x.level === "red"));
   assert.ok(f.some((x) => x.code === "thin" && x.level === "red"));
 });
+test("buildFlags: listed but shallow token with freeze authority is amber, not red", () => {
+  const f = buildFlags(row({ symbol: "EURC", total_reserve_in_usd: "900000", coingecko_coin_id: "euro-coin" }), { freeze_authority: "yes", gt_verified: true }, 300);
+  assert.ok(f.some((x) => x.code === "freeze" && x.level === "amber"));
+  assert.ok(!f.some((x) => x.level === "red"));
+});
 test("buildFlags: impostor of a deep ticker never gets softened", () => {
   const f = buildFlags(row({ symbol: "USDC", total_reserve_in_usd: "90000000", coingecko_coin_id: null }), { freeze_authority: "yes", gt_verified: false }, 100);
   assert.ok(f.some((x) => x.code === "impostor" && x.level === "red"));
