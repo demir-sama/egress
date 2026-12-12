@@ -59,6 +59,7 @@ export default function Home() {
   const [address, setAddress] = useState("");
   const [state, setState] = useState({ status: "idle" });
   const [wallet, setWallet] = useState(null);
+  const [copied, setCopied] = useState(false);
 
   async function run(q, label) {
     setState({ status: "loading", label });
@@ -67,6 +68,7 @@ export default function Home() {
       const j = await r.json().catch(() => ({ error: "Unexpected response." }));
       if (!r.ok || j.error) return setState({ status: "error", error: j.error || "Something went wrong." });
       setState({ status: "done", data: j });
+      try { const u = new URL(window.location.href); u.search = q.startsWith("demo") ? "?demo=1" : "?address=" + j.wallet; window.history.replaceState(null, "", u); } catch {}
       setTimeout(() => document.getElementById("results")?.scrollIntoView({ behavior: "smooth" }), 50);
     } catch { setState({ status: "error", error: "Network problem. Try again, or open the demo wallet." }); }
   }
@@ -124,6 +126,7 @@ export default function Home() {
           </div>
           <div className="legend">
             <span className="tag-walk">● {d.counts.walk} walk out</span><span className="tag-squeeze">● {d.counts.squeeze} squeeze through</span><span className="tag-stuck">● {d.counts.stuck} stuck</span>
+            <button className="src copy" onClick={() => { navigator.clipboard?.writeText(window.location.href); setCopied(true); setTimeout(() => setCopied(false), 1600); }}>{copied ? "Link copied" : "Copy link"}</button>
             <span className={"src " + d.source}>{d.source === "live" ? "Live data" : "Recorded snapshot · " + new Date(d.capturedAt).toUTCString().slice(5, 22) + " UTC"}</span>
           </div>
           <div className="grid">{d.holdings.map((h, i) => <Card key={h.address + i} h={h} i={i} />)}</div>
