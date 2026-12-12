@@ -1,8 +1,4 @@
 import "./globals.css";
-import { Archivo, JetBrains_Mono } from "next/font/google";
-
-const display = Archivo({ subsets: ["latin"], variable: "--font-display", weight: ["400", "600", "800"] });
-const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", weight: ["400", "600"] });
 
 export const metadata = {
   title: "Egress: can you leave?",
@@ -12,7 +8,12 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={display.variable + " " + mono.variable}>
+    <html lang="en">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+      </head>
       <body>{children}</body>
     </html>
   );
