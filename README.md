@@ -1,5 +1,7 @@
 # Egress: before you hold it, know if you can leave
 
+**Live app: https://egress-exit.vercel.app** (demo wallet: https://egress-exit.vercel.app/?demo=1)
+
 Egress is an exit check for Solana wallets. Paste an address, connect a wallet, or try the demo wallet: every token becomes a door.
 
 - **Walk out** (open door): you could sell the whole position for under 2% estimated price impact, and nothing locks the door.
