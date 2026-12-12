@@ -146,3 +146,5 @@ nav a{color:var(--mute);text-decoration:none}nav a:hover{color:var(--ink)}
 .foot-base{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:14px;font-size:13px;color:var(--mute)}
 .foot-base a{color:var(--mute)}
 @media (max-width:700px){.foot-cols{grid-template-columns:1fr 1fr}.foot-cols>div{grid-column:1/-1}.watch-list li{grid-template-columns:1fr auto}.watch-state{grid-column:1/2;grid-row:2}}
+.prose .faq{display:block}.prose .faq>div{display:block}.prose .faq dt{display:block;font-size:17px;color:var(--ink)}.prose .faq dd{display:block;margin:4px 0 0}
+.src.watch-btn{background:none;cursor:pointer;color:var(--ink)}.src.watch-btn:hover{border-color:var(--green)}.src.watch-btn.on{color:var(--green);border-color:rgba(25,242,138,.5)}
