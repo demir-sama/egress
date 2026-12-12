@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 
 const usd = (n) => n == null || !Number.isFinite(n) ? "n/a" : n >= 1e9 ? "$" + (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? "$" + (n / 1e6).toFixed(2) + "M" : n >= 1e4 ? "$" + Math.round(n).toLocaleString("en-US") : "$" + n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 const pct = (x) => (x * 100 < 0.1 ? "<0.1" : (x * 100).toFixed(1)) + "%";
+const DEMO = "8L2y55D11k63CAftvW7uMM2mBhtMxLoLnivG9uY2bt8j";
 const LABEL = { walk: "Walk out", squeeze: "Squeeze through", stuck: "Stuck" };
 
 function Door({ verdict, open, delay = 0 }) {
@@ -23,8 +24,44 @@ function Door({ verdict, open, delay = 0 }) {
   );
 }
 
-function Card({ h, i }) {
-  const [openPanel, setOpenPanel] = useState(false);
+function Holders({ h }) {
+  if (!h.holders) return null;
+  const parts = [["Top 10", h.holders.top10, "#FF5A4E"], ["11–20", h.holders.next10, "#FFB547"], ["21–40", h.holders.next20, "#C9D6CD"], ["Everyone else", h.holders.rest, "#2E3D35"]];
+  return (
+    <div className="holders">
+      <div className="mini-k">Who holds the supply</div>
+      <div className="bar" role="img" aria-label={"Top 10 wallets hold " + h.holders.top10.toFixed(0) + "% of supply"}>
+        {parts.map(([k, v, col]) => <span key={k} style={{ width: Math.max(0, v) + "%", background: col }} />)}
+      </div>
+      <div className="bar-legend">{parts.map(([k, v, col]) => <span key={k}><i style={{ background: col }} />{k} {v.toFixed(0)}%</span>)}</div>
+      {h.devHolding != null && h.devHolding > 0 && <div className="mini-note">Developer wallet holds {h.devHolding.toFixed(1)}%</div>}
+    </div>
+  );
+}
+
+function Trades({ h }) {
+  const [t, setT] = useState(null);
+  useEffect(() => {
+    if (h.tokenType === "native") return;
+    let live = true;
+    fetch("/api/token?address=" + h.address + "&position=" + h.value).then((r) => r.json()).then((j) => live && setT(j)).catch(() => live && setT({ error: "Recent trades are unavailable right now." }));
+    return () => { live = false; };
+  }, [h.address, h.value, h.tokenType]);
+  if (h.tokenType === "native") return null;
+  if (!t) return <div className="trades"><div className="mini-k">Recent sells</div><div className="mini-note">Checking recent trades…</div></div>;
+  if (t.error) return <div className="trades"><div className="mini-k">Recent sells</div><div className="mini-note">{t.error}</div></div>;
+  return (
+    <div className="trades">
+      <div className="mini-k">Recent sells{t.source === "snapshot" ? " · recorded" : ""}</div>
+      {t.sells > 0 && <div className="trade-row"><span>Largest single sell</span><b>{usd(t.largestSell)}</b></div>}
+      {t.sells > 0 && <div className="trade-row"><span>Typical sell</span><b>{usd(t.medianSell)}</b></div>}
+      <div className="mini-note">{t.note} Based on the last {t.count} trades{t.spanHours != null ? " over " + (t.spanHours < 1 / 60 ? Math.max(1, Math.round(t.spanHours * 3600)) + " s" : t.spanHours < 1 ? Math.round(t.spanHours * 60) + " min" : t.spanHours.toFixed(1) + " h") : ""}.</div>
+    </div>
+  );
+}
+
+function Card({ h, i, defaultOpen }) {
+  const [openPanel, setOpenPanel] = useState(Boolean(defaultOpen));
   return (
     <article className={"card v-" + h.verdict} style={{ animationDelay: i * 60 + "ms" }}>
       <button className="card-main" onClick={() => setOpenPanel(!openPanel)} aria-expanded={openPanel}>
@@ -43,6 +80,8 @@ function Card({ h, i }) {
             <div><dt>Liquidity, all pools</dt><dd>{usd(h.reserve)}</dd></div>
             {h.ageDays != null && <div><dt>Oldest pool</dt><dd>{h.ageDays < 1 ? "under a day" : Math.round(h.ageDays) + " days"}</dd></div>}
           </dl>
+          <Holders h={h} />
+          <Trades h={h} />
           {h.flags.length > 0 && <ul className="flags">{h.flags.map((f, k) => <li key={k} className={"flag-" + f.level}>{f.text}</li>)}</ul>}
           {h.pools.length > 0 && (
             <table className="pools"><thead><tr><th>Pool</th><th>DEX</th><th>Liquidity</th></tr></thead>
@@ -60,6 +99,7 @@ export default function Home() {
   const [state, setState] = useState({ status: "idle" });
   const [wallet, setWallet] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [openSym, setOpenSym] = useState(null);
 
   async function run(q, label) {
     setState({ status: "loading", label });
@@ -86,6 +126,7 @@ export default function Home() {
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
+    if (q.get("open")) setOpenSym(q.get("open").toLowerCase());
     if (q.get("demo") === "1") run("demo=1", "the demo wallet");
     else if (q.get("address")) { setAddress(q.get("address")); run("address=" + encodeURIComponent(q.get("address")), "that wallet"); }
   }, []);
@@ -100,7 +141,7 @@ export default function Home() {
 
       <section className="hero">
         <p className="eyebrow">Exit check for Solana wallets</p>
-        <h1>Before you hold it,<br />know if you can <em>leave</em>.</h1>
+        <h1>Before you hold it,<br />know if you can leave.</h1>
         <p className="lede">Every token in a wallet becomes a door. Open means you can sell all of it for under 2% in price impact. A narrow door means you'd have to leave in pieces. A jammed door means you're stuck.</p>
         <form className="ask" onSubmit={(e) => { e.preventDefault(); run("address=" + encodeURIComponent(address.trim()), "that wallet"); }}>
           <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Paste a Solana wallet address" aria-label="Solana wallet address" spellCheck={false} />
@@ -126,11 +167,19 @@ export default function Home() {
           </div>
           <div className="legend">
             <span className="tag-walk">● {d.counts.walk} walk out</span><span className="tag-squeeze">● {d.counts.squeeze} squeeze through</span><span className="tag-stuck">● {d.counts.stuck} stuck</span>
+            <a className="src share" href={"/api/card?" + (d.wallet === DEMO ? "demo=1" : "address=" + d.wallet)} target="_blank" rel="noreferrer">Share card</a>
             <button className="src copy" onClick={() => { navigator.clipboard?.writeText(window.location.href); setCopied(true); setTimeout(() => setCopied(false), 1600); }}>{copied ? "Link copied" : "Copy link"}</button>
             <span className={"src " + d.source}>{d.source === "live" ? "Live data" : "Recorded snapshot · " + new Date(d.capturedAt).toUTCString().slice(5, 22) + " UTC"}</span>
           </div>
-          <div className="grid">{d.holdings.map((h, i) => <Card key={h.address + i} h={h} i={i} />)}</div>
-          {d.holdings.length === 0 && <p className="status">No holdings worth over $1 in this wallet.</p>}
+          <div className="grid">{d.holdings.map((h, i) => <Card key={h.address + i} h={h} i={i} defaultOpen={openSym && h.symbol?.toLowerCase() === openSym} />)}</div>
+          {d.holdings.length === 0 && (
+            <div className="empty">
+              <svg viewBox="0 0 240 120" aria-hidden="true"><path d="M10 100H230M10 100V20H230V100" className="wall" /><path d="M100 100V60h40v40" className="arc" /></svg>
+              <h3>An empty room, no doors to check.</h3>
+              <p>This wallet holds nothing worth over $1 on Solana. Try another address, or open the demo wallet.</p>
+              <button className="btn ghost" onClick={() => run("demo=1", "the demo wallet")}>Open the demo wallet</button>
+            </div>
+          )}
           <footer className="attrib">
             <span>Data provided by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">Coingecko</a></span>
             <span>On-chain data provided by <a href="https://www.geckoterminal.com" target="_blank" rel="noreferrer">GeckoTerminal</a></span>
