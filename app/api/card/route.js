@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { walletForCard, isSolanaAddress, DEMO_WALLET } from "../../../lib/coingecko";
+import { walletWithFallback, isSolanaAddress, DEMO_WALLET } from "../../../lib/coingecko";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +11,7 @@ export async function GET(req) {
   const demo = searchParams.get("demo") === "1";
   const address = demo ? DEMO_WALLET : (searchParams.get("address") || "").trim();
   let d = null;
-  if (isSolanaAddress(address)) { try { d = await walletForCard(address, demo); } catch {} }
+  if (isSolanaAddress(address)) { try { d = await walletWithFallback(address); } catch {} }
   const doors = d ? d.holdings.slice(0, 7) : [];
   const col = { walk: C.green, squeeze: C.amber, stuck: C.red };
   return new ImageResponse(
