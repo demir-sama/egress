@@ -1,0 +1,66 @@
+import { ProsePage } from "../../components/SiteChrome";
+export const metadata = { title: "Method and FAQ", description: "How Egress decides whether you can sell a Solana token: price-impact model, thresholds, lock checks, data sources and limits.", alternates: { canonical: "/methodology" } };
+
+const FAQ = [
+  [
+    "What does each door mean?",
+    "Walk out: you could sell the whole position for under 2% estimated price impact and nothing locks the door. Squeeze through: selling all at once would cost 2 to 10%, or there is a warning such as mint authority, concentrated holders or a very new pool. Stuck: over 10% impact, under $1,000 of liquidity, an impostor ticker, a honeypot flag, or an issuer that can freeze an unlisted token."
+  ],
+  [
+    "How is price impact estimated?",
+    "Selling value V into a pool side of T, where T is half the token's total liquidity in USD across pools, costs about V ÷ (T + V). This is the constant-product approximation. Real trades routed through aggregators or stable-swap pools can do better, so treat it as a cautious estimate."
+  ],
+  [
+    "Why is a stablecoin sometimes 'squeeze through'?",
+    "Very large stablecoin positions can exceed what the formula considers deep. Stable-swap pools move much less than the formula assumes, so for big stablecoin bags the estimate is pessimistic."
+  ],
+  [
+    "Why does real USDC have a freeze flag but still walk out?",
+    "Regulated stablecoins keep a freeze authority by design. For established assets (at least $5M liquidity and verified or listed on Coingecko) Egress shows it as information, not a blocker."
+  ],
+  [
+    "What is an impostor ticker?",
+    "A token using the symbol of a well-known asset (USDC, USDT, SOL, JUP, BONK) at a different mint address. These are a common trap."
+  ],
+  [
+    "Does Egress need my wallet or signature?",
+    "No. Paste any public address, or connect a wallet so Egress can read your public key. It never asks you to sign."
+  ],
+  [
+    "How does the watchlist work?",
+    "Press Watch on any wallet. Egress saves it and a compact record of each check in your browser. Next time, it shows which doors moved since your last check. You can share the list as a link and turn on alerts, which notify you while Egress is open in a tab or installed app."
+  ],
+  [
+    "Is there an app?",
+    "Egress installs on phones and desktops as a web app: use Add to Home Screen (iOS Safari) or Install (Chrome, Edge, Android)."
+  ]
+];
+
+export default function Methodology() {
+  const ld = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) };
+  return (
+    <ProsePage title="Method and FAQ" lede="Every verdict comes from public data and a small set of rules you can read here and in the source.">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
+      <h2>Data sources</h2>
+      <ul>
+        <li><b>Holdings:</b> Coingecko's onchain wallet balances for Solana (USD value and each token's total liquidity).</li>
+        <li><b>Locks:</b> GeckoTerminal token info (freeze and mint authority, honeypot flag, holder distribution, verification) for the largest tokens in the wallet.</li>
+        <li><b>Pools:</b> top pools per token, with DEX, liquidity and age.</li>
+        <li><b>Recent sells:</b> up to 300 recent trades when you open a door.</li>
+      </ul>
+      <h2>Thresholds</h2>
+      <table className="t">
+        <thead><tr><th>Verdict</th><th>Rule</th></tr></thead>
+        <tbody>
+          <tr><td className="t-walk">Walk out</td><td>Under 2% estimated impact for the whole position, no red or amber flags</td></tr>
+          <tr><td className="t-squeeze">Squeeze through</td><td>2 to 10% impact, or any warning (mint authority, top-10 holders at or above 50%, oldest pool under 7 days, freeze authority on a listed token)</td></tr>
+          <tr><td className="t-stuck">Stuck</td><td>Over 10% impact, under $1,000 liquidity, impostor ticker, honeypot, or freeze authority on an unlisted token</td></tr>
+        </tbody>
+      </table>
+      <h2 id="limited-mode">Limited mode</h2>
+      <p>Egress runs on Coingecko's paid Analyst plan. If that plan is unavailable, it switches to Coingecko's free Demo plan: holdings are read from a public Solana RPC node and priced through Coingecko's onchain price endpoint, lock checks cover the 6 largest tokens instead of 12, and wallets with very many token accounts are priced partially (common tokens first). The app says so above the results whenever this happens.</p>
+      <h2>FAQ</h2>
+      <dl className="faq">{FAQ.map(([q, a]) => (<div key={q}><dt>{q}</dt><dd>{a}</dd></div>))}</dl>
+    </ProsePage>
+  );
+}

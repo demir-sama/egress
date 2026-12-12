@@ -8,9 +8,11 @@
     "build": "next build",
     "start": "next start",
     "seed": "node scripts/record-seed.mjs",
-    "test": "node --test test/egress.test.mjs"
+    "test": "node --test test/egress.test.mjs test/watch.test.mjs"
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.1",
+    "@vercel/speed-insights": "^2.1.1",
     "next": "^15.5.29",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

@@ -85,7 +85,7 @@ export function HoldingCard({ h, i, defaultOpen }) {
             <table className="pools"><thead><tr><th>Pool</th><th>DEX</th><th>Liquidity</th></tr></thead>
               <tbody>{h.pools.slice(0, 4).map((p) => <tr key={p.address}><td><a href={"https://www.geckoterminal.com/solana/pools/" + p.address} target="_blank" rel="noreferrer">{p.name}</a></td><td>{p.dex}</td><td>{usd(p.reserveUsd)}</td></tr>)}</tbody></table>
           )}
-          {!h.locksChecked && <p className="mini-note">Locks (freeze/mint authority, holders) are checked for the 12 largest tokens only. This one was sized from liquidity alone.</p>}
+          {!h.locksChecked && <p className="mini-note">Locks (freeze/mint authority, holders) are checked for the largest tokens only. This one was sized from liquidity alone.</p>}
           <p className="mint">Mint <code>{h.address}</code></p>
         </div>
       )}
