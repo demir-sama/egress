@@ -167,11 +167,11 @@ export default function Home() {
           </div>
           <div className="legend">
             <span className="tag-walk">● {d.counts.walk} walk out</span><span className="tag-squeeze">● {d.counts.squeeze} squeeze through</span><span className="tag-stuck">● {d.counts.stuck} stuck</span>
-            <a className="src share" href={"/api/card?" + (d.wallet === DEMO ? "demo=1" : "address=" + d.wallet)} target="_blank" rel="noreferrer">Share card</a>
-            <button className="src copy" onClick={() => { navigator.clipboard?.writeText(window.location.href); setCopied(true); setTimeout(() => setCopied(false), 1600); }}>{copied ? "Link copied" : "Copy link"}</button>
+            {d.holdings.length > 0 && <span className="actions"><a className="src share" href={"/api/card?" + (d.wallet === DEMO ? "demo=1" : "address=" + d.wallet)} target="_blank" rel="noreferrer">Share card</a>
+            <button className="src copy" onClick={() => { navigator.clipboard?.writeText(window.location.href); setCopied(true); setTimeout(() => setCopied(false), 1600); }}>{copied ? "Link copied" : "Copy link"}</button></span>}
             <span className={"src " + d.source}>{d.source === "live" ? "Live data" : "Recorded snapshot · " + new Date(d.capturedAt).toUTCString().slice(5, 22) + " UTC"}</span>
           </div>
-          <div className="grid">{d.holdings.map((h, i) => <Card key={h.address + i} h={h} i={i} defaultOpen={openSym && h.symbol?.toLowerCase() === openSym} />)}</div>
+          <div className="grid">{d.holdings.map((h, i) => <Card key={h.address + i} h={h} i={i} defaultOpen={Boolean(openSym) && (h.address?.toLowerCase().startsWith(openSym) || (openSym.length < 12 && h.symbol?.toLowerCase() === openSym))} />)}</div>
           {d.holdings.length === 0 && (
             <div className="empty">
               <svg viewBox="0 0 240 120" aria-hidden="true"><path d="M10 100H230M10 100V20H230V100" className="wall" /><path d="M100 100V60h40v40" className="arc" /></svg>
