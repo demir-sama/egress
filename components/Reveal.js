@@ -15,6 +15,23 @@ function explain(r, when) {
   return "Estimate: worked out" + at + " from the size of its trading pools. No live quote was available.";
 }
 
+/** Sample keeps a visible note (it is not today's price); otherwise the explanation sits behind "What does this mean?". */
+function Help({ r, when }) {
+  return (
+    <>
+      {r.basis.kind === "sample" && <p className="rv-fine">Saved real data, not today's price.</p>}
+      <details className="rv-help">
+        <summary>What does this mean?</summary>
+        <ul>
+          <li><b>Looks like</b> is the token's price on CoinGecko times how much this wallet holds. It's the number a wallet app shows.</li>
+          <li><b>You'd get</b> is what selling all of it would really return in USDC, a coin worth $1. Few buyers means your own sale pushes the price down as you sell.</li>
+          <li>{explain(r, when)}</li>
+        </ul>
+      </details>
+    </>
+  );
+}
+
 /** @param {{ d: any, refreshing?: boolean }} props */
 export function Reveal({ d, refreshing }) {
   const r = buildReveal(d);
@@ -22,6 +39,7 @@ export function Reveal({ d, refreshing }) {
   const chip = (
     <p className="rv-label">
       <span className={"rv-kind rv-" + r.basis.kind}>{KIND[r.basis.kind]}{when ? " · " + when : ""}</span>
+      <span className="rv-src">Data by CoinGecko API</span>
       {refreshing && <span className="rv-refresh" role="status"><span className="spinner" aria-hidden="true" /> Loading live data…</span>}
     </p>
   );
@@ -32,7 +50,7 @@ export function Reveal({ d, refreshing }) {
         <p className="rv-big"><span>No real gap found.</span></p>
         <p className="rv-why">{r.checked > 0 ? "Every token we could check can be sold for within 2% of what it looks worth." : "There is nothing here we could check."}{r.unknown > 0 ? " " + r.unknown + " token" + (r.unknown > 1 ? "s" : "") + " could not be checked and " + (r.unknown > 1 ? "are" : "is") + " not counted." : ""}</p>
         {chip}
-        <p className="rv-fine">{explain(r, when)} Data by CoinGecko API.</p>
+        <Help r={r} when={when} />
       </section>
     );
   }
@@ -47,7 +65,7 @@ export function Reveal({ d, refreshing }) {
       <p className="rv-why">{plainReason(h)}</p>
       <p className="next"><b>Next step:</b> {nextStep(h)}</p>
       {chip}
-      <p className="rv-fine">{explain(r, when)} Data by CoinGecko API.</p>
+      <Help r={r} when={when} />
     </section>
   );
 }

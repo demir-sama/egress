@@ -3,6 +3,7 @@ import { walletWithFallback, sampleWallet, isSolanaAddress, DEMO_WALLET } from "
 import { cgStats, planSince } from "../../../lib/cg-client";
 import { checkRate } from "../../../lib/rate-limit";
 import { log, shortAddr } from "../../../lib/log";
+import { isSolName, resolveSolName } from "../../../lib/sns";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -13,10 +14,17 @@ export async function GET(req) {
   const rid = req.headers.get("x-vercel-id") || crypto.randomUUID();
   const { searchParams } = new URL(req.url);
   const demo = searchParams.get("demo") === "1";
-  const address = demo ? DEMO_WALLET : (searchParams.get("address") || "").trim().slice(0, 64);
+  const raw = (searchParams.get("address") || "").trim().slice(0, 64);
+  let solName = null;
+  let address = demo ? DEMO_WALLET : raw;
+  if (!demo && isSolName(raw)) {
+    const hit = await resolveSolName(raw);
+    if (!hit) return NextResponse.json({ error: "Couldn't find a wallet for " + raw.toLowerCase() + ". Check the name, or paste the address." }, { status: 404 });
+    address = hit; solName = raw.toLowerCase();
+  }
   if (!isSolanaAddress(address)) {
     log("info", "wallet.invalid", { rid });
-    return NextResponse.json({ error: "That doesn't look like a Solana address. It should be 32 to 44 letters and numbers." }, { status: 400 });
+    return NextResponse.json({ error: "That doesn't look like a Solana address or .sol name. An address is 32 to 44 letters and numbers." }, { status: 400 });
   }
   // The recorded sample, instantly: the demo shows it while live data loads, and keeps it if live data fails.
   if (demo && searchParams.get("sample") === "1") {
@@ -35,7 +43,7 @@ export async function GET(req) {
     log("info", "wallet.ok", { rid, wallet: shortAddr(address), demo, source: result.source, tier: result.tier, plan, cgDemoCalls: after.demo - before.demo, cgAnalystCalls: after.pro - before.pro, cgCacheHits: after.cacheHits - before.cacheHits, holdings: result.holdings.length, ms: Date.now() - t0 });
     // Public onchain data: let the CDN share it so repeat visits cost no CoinGecko credits (Demo plan is about 10,000 a month).
     const cc = result.source === "live" ? (demo ? "public, s-maxage=1800, stale-while-revalidate=86400" : "public, s-maxage=300, stale-while-revalidate=600") : "private, max-age=30";
-    return NextResponse.json(result, { headers: { "cache-control": cc, "x-egress-data-plan": plan } });
+    return NextResponse.json(solName ? { ...result, solName } : result, { headers: { "cache-control": cc, "x-egress-data-plan": plan } });
   } catch (e) {
     const status = e?.status;
     log("error", "wallet.failed", { rid, wallet: shortAddr(address), status: status ?? null, reason: String(e?.message || e).slice(0, 80), ms: Date.now() - t0 });

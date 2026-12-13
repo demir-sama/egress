@@ -37,9 +37,18 @@ function TokenCheck() {
   const [mint, setMint] = useState("");
   const [amt, setAmt] = useState("500");
   const [st, setSt] = useState({ status: "idle" });
-  async function go(e) {
-    e.preventDefault();
-    const a = mint.trim(); const u = Number(amt);
+  useEffect(() => { // ?check=<mint>&usd=<n> (from a Blink): open the token check filled in and run it.
+    const q = new URLSearchParams(window.location.search);
+    const m = q.get("check");
+    if (!m || !VALID(m)) return;
+    const u = q.get("usd") && Number(q.get("usd")) >= 1 ? q.get("usd") : "500";
+    setMint(m); setAmt(u);
+    const el = document.getElementById("token-check"); el?.closest("details")?.setAttribute("open", "");
+    go(null, m, u); el?.scrollIntoView({ block: "start" });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  async function go(e, m0, u0) {
+    e?.preventDefault();
+    const a = (m0 ?? mint).trim(); const u = Number(u0 ?? amt);
     if (!VALID(a)) return setSt({ status: "error", error: "That doesn't look like a Solana token address. It is 32 to 44 letters and numbers." });
     if (!(u >= 1)) return setSt({ status: "error", error: "Enter an amount of at least $1." });
     setSt({ status: "loading" });
@@ -179,8 +188,8 @@ export default function Home() {
           <div className="own" role="group" aria-labelledby="own-h">
             <h2 className="own-h" id="own-h">Or check your own</h2>
             <form className="ask" onSubmit={(e) => { e.preventDefault(); if (address.trim()) run("address=" + encodeURIComponent(address.trim()), "that wallet"); }}>
-              <label htmlFor="addr" className="sr-only">Solana wallet address</label>
-              <input id="addr" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Paste a Solana wallet address" spellCheck={false} autoComplete="off" />
+              <label htmlFor="addr" className="sr-only">Solana wallet address or .sol name</label>
+              <input id="addr" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Paste a Solana wallet address or name.sol" spellCheck={false} autoComplete="off" />
               <button type="submit" className="btn outline" disabled={!address.trim() || busy}>{busy && state.label !== "the demo wallet" ? "Checking…" : "Check my wallet"}</button>
               <button type="button" className="btn ghost" onClick={connect} disabled={busy}>{wallet ? "Connected " + short(wallet) : "Connect wallet"}</button>
             </form>

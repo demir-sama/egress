@@ -35,7 +35,7 @@ test("crowdVerdict: thresholds at their edges", () => {
 test("headcountLine: real numbers, says wallets", () => {
   assert.equal(headcountLine({ trades: 300, wallets: 19, top5Share: 0.5 }), "300 trades. Only 19 wallets.");
   assert.equal(headcountLine({ trades: 300, wallets: 140, top5Share: 0.3 }), "300 trades from 140 wallets.");
-  assert.equal(headcountLine({ trades: 300, wallets: 103, top5Share: 0.73 }), "300 trades. The top 5 wallets made 73% of the volume.");
+  assert.equal(headcountLine({ trades: 300, wallets: 103, top5Share: 0.73 }), "300 trades. The 5 busiest wallets made 73% of the volume.");
   assert.doesNotMatch(headcountLine({ trades: 3, wallets: 1, top5Share: 1 }), /people/i);
 });
 test("crowdFlag: thin crowd narrows (amber), deep listed assets get info only, never red", () => {
@@ -50,7 +50,7 @@ test("crowd flag downgrades an open door to narrow, never to jammed", () => {
   const h = analyzeHolding(row({ value_usd: "100", total_reserve_in_usd: "1000000" }), { crowd: { data } });
   assert.equal(h.crowd.verdict, "party");
   assert.equal(h.verdict, "squeeze");
-  assert.match(h.reason, /Private Party/);
+  assert.match(h.reason, /Few traders/);
 });
 test("pickMainPool: busiest pool wins over a spoof pool reporting huge reserve", () => {
   const pools = { data: [

@@ -24,10 +24,11 @@ export function Door({ verdict, open, delay = 0 }) {
 
 function Holders({ h }) {
   if (!h.holders) return null;
-  const parts = [["Top 10", h.holders.top10, "#FF5A4E"], ["11–20", h.holders.next10, "#FFB547"], ["21–40", h.holders.next20, "#C9D6CD"], ["Everyone else", h.holders.rest, "#2E3D35"]];
+  const parts = [["Top 10 wallets", h.holders.top10, "#FF5A4E"], ["Next 10", h.holders.next10, "#FFB547"], ["Next 20", h.holders.next20, "#C9D6CD"], ["Everyone else", h.holders.rest, "#2E3D35"]];
   return (
     <div className="holders">
-      <div className="mini-k">Who holds the supply</div>
+      <div className="mini-k">Who holds it</div>
+      <p className="plain">If a few wallets hold most of it, one of them selling can drop the price fast.</p>
       <div className="bar" role="img" aria-label={"Top 10 wallets hold " + h.holders.top10.toFixed(0) + "% of supply"}>
         {parts.map(([k, v, col]) => <span key={k} style={{ width: Math.max(0, v) + "%", background: col }} />)}
       </div>
@@ -49,16 +50,40 @@ function Trades({ h }) {
   if (!t) return <div className="trades"><div className="mini-k">Recent sells</div><div className="mini-note">Checking recent trades…</div></div>;
   if (t.error) return <div className="trades"><div className="mini-k">Recent sells</div><div className="mini-note">{t.error}</div></div>;
   return (
+    <>
+    <Trend tr={t.trend} />
     <div className="trades">
       <div className="mini-k">Recent sells{t.source === "snapshot" ? " · recorded" : ""}</div>
       {t.sells > 0 && <div className="trade-row"><span>Largest single sell</span><b>{usd(t.largestSell)}</b></div>}
       {t.sells > 0 && <div className="trade-row"><span>Typical sell</span><b>{usd(t.medianSell)}</b></div>}
       <div className="mini-note">{t.note} Based on the last {t.count} trades{t.spanHours != null ? " over " + (t.spanHours < 1 / 60 ? Math.max(1, Math.round(t.spanHours * 3600)) + " s" : t.spanHours < 1 ? Math.round(t.spanHours * 60) + " min" : t.spanHours.toFixed(1) + " h") : ""}.</div>
     </div>
+    </>
   );
 }
 
-const CROWD_NAME = { packed: "Packed", party: "Private Party", empty: "Empty Room" };
+/** Two-week trading trend of the main pool (CoinGecko onchain OHLCV): is this door getting narrower? */
+function Trend({ tr }) {
+  if (!tr) return null;
+  const max = Math.max(...tr.days.map((d) => d.vol || 0), 1);
+  const ch = tr.volChange;
+  const dir = ch == null ? "" : Math.abs(ch) < 0.1 ? "about the same as" : ch < 0 ? Math.round(-ch * 100) + "% less than" : Math.round(ch * 100) + "% more than";
+  return (
+    <div className="trend">
+      <div className="mini-k">Is this door getting narrower?{tr.pool ? " · " + tr.pool : ""}</div>
+      <p className="trend-line">
+        Last 7 days: about <b>{usd(tr.lastVol)}</b> traded a day{dir ? <>, {ch != null && ch <= -0.1 ? <b className="t-down">{dir}</b> : dir} the week before</> : ""}.
+        {tr.priceChange != null && <> Price {tr.priceChange >= 0 ? "up" : "down"} {pct(Math.abs(tr.priceChange))} in 7 days.</>}
+      </p>
+      <div className="spark" role="img" aria-label={"Daily trading volume for the last " + tr.days.length + " days"}>
+        {tr.days.map((d, k) => <span key={d.t} className={k >= tr.days.length - 7 ? "now" : ""} style={{ height: Math.max(3, Math.round((d.vol / max) * 100)) + "%" }} title={new Date(d.t * 1000).toISOString().slice(0, 10) + ": " + usd(d.vol)} />)}
+      </div>
+      <p className="plain">Less trading means fewer buyers when you want out. Daily volume from CoinGecko's onchain data (Data by CoinGecko API).</p>
+    </div>
+  );
+}
+
+const CROWD_NAME = { packed: "Many traders", party: "Few traders", empty: "Almost no trading" };
 
 /** Estimate vs live quote. */
 function QuoteCompare({ h }) {
@@ -66,10 +91,10 @@ function QuoteCompare({ h }) {
   const quoted = h.est.basis === "quote";
   return (
     <div className="compare">
-      <div className="mini-k">Estimate vs live quote</div>
+      <div className="mini-k">Two ways to price a sale</div>
       <div className="cmp-grid">
-        <div><span className="k">Estimate (pool math)</span><b className="num">{h.reserveKnown || h.tokenType === "native" ? usd(h.est.model.receive) : "Unknown"}</b><span className="sub">{h.reserveKnown || h.tokenType === "native" ? pct(h.est.model.slip) + " price impact" : "no liquidity data"}</span></div>
-        <div><span className="k">Live quote (Jupiter → USDC)</span>{quoted ? <><b className="num">{usd(q.outUsd)}</b><span className="sub">{q.self ? "already USDC" : pct(h.est.slip) + " below CoinGecko value"}{q.route && !q.self ? " · via " + q.route : ""}</span></> : <><b>Estimate only</b><span className="sub">{q && !q.ok ? (q.reason === "no_route" ? "Jupiter found no route to USDC" : q.reason === "rate_limited" ? "quote service busy, try again shortly" : "quote unavailable right now") : "quotes run for the 10 largest holdings"}</span></>}</div>
+        <div><span className="k">Estimate from pool size</span><b className="num">{h.reserveKnown || h.tokenType === "native" ? usd(h.est.model.receive) : "Unknown"}</b><span className="sub">{h.reserveKnown || h.tokenType === "native" ? pct(h.est.model.slip) + " lost to your own sale" : "no liquidity data"}</span></div>
+        <div><span className="k">Live quote from Jupiter, paid in USDC (a $1 coin)</span>{quoted ? <><b className="num">{usd(q.outUsd)}</b><span className="sub">{q.self ? "already USDC" : pct(h.est.slip) + " less than CoinGecko's price"}{q.route && !q.self ? " · via " + q.route : ""}</span></> : <><b>Estimate only</b><span className="sub">{q && !q.ok ? (q.reason === "no_route" ? "Jupiter found no route to USDC" : q.reason === "rate_limited" ? "quote service busy, try again shortly" : "quote unavailable right now") : "quotes run for the 10 largest holdings"}</span></>}</div>
       </div>
     </div>
   );
@@ -84,18 +109,18 @@ export function Crowd({ h }) {
   const rest = c.wallets - c.dots.length;
   return (
     <div className="crowd">
-      <div className="mini-k">Crowd check{c.pool?.name ? " · " + c.pool.name : ""}</div>
+      <div className="mini-k">Who is trading it (Crowd check){c.pool?.name ? " · " + c.pool.name : ""}</div>
       <p className="headcount"><span className={"cv cv-" + c.verdict}>{CROWD_NAME[c.verdict]}</span> {c.headline}</p>
       {c.trades > 0 && (
         <dl className="crowd-stats">
-          <div><dt>Trades vs wallets</dt><dd>{c.trades}{c.capped ? " (newest 300)" : ""} vs {c.wallets}</dd></div>
-          <div><dt>Top 5 wallets' share of volume</dt><dd>{Math.round(c.top5Share * 100)}%</dd></div>
-          <div><dt>Wallets that bought and sold</dt><dd>{c.bothSides}</dd></div>
+          <div><dt>Trades in 24 hours{c.capped ? " (newest 300)" : ""}</dt><dd>{c.trades} by {c.wallets} wallet{c.wallets === 1 ? "" : "s"}</dd></div>
+          <div><dt>Made by the 5 busiest wallets</dt><dd>{Math.round(c.top5Share * 100)}% of the trading</dd></div>
+          <div><dt>Wallets that both bought and sold</dt><dd>{c.bothSides}</dd></div>
         </dl>
       )}
       {c.dots.length > 0 && (
         <>
-          <ul className="floor" aria-label={"Dance floor: " + c.wallets + " wallets, dot size is trade volume"}>
+          <ul className="floor" aria-label={"One dot per wallet: " + c.wallets + " wallets, bigger dot means more trading"}>
             {c.dots.map((d, i) => {
               const size = 8 + Math.round(Math.sqrt(d.v / max) * 30);
               const side = d.b && d.s ? "both" : d.b ? "buy" : "sell";
@@ -110,7 +135,7 @@ export function Crowd({ h }) {
           <div className="bar-legend"><span><i className="dot-buy" />only bought</span><span><i className="dot-sell" />only sold</span><span><i className="dot-both" />bought and sold</span>{rest > 0 && <span>+{rest} smaller wallets not shown</span>}</div>
         </>
       )}
-      <p className="mini-note">Packed: 25+ wallets and the top 5 under 70% of volume. Private Party: under 25 wallets, or the top 5 at 70%+. Empty Room: under 10 trades or under 5 wallets in 24 h. A small crowd isn't proof of anything; it means fewer wallets to sell to.</p>
+      <p className="mini-note">Many traders: 25 or more wallets in the last 24 hours, and the 5 busiest made under 70% of the trading. Few traders: under 25 wallets, or the 5 busiest made 70% or more. Almost no trading: under 10 trades or under 5 wallets. Fewer traders means fewer people to sell to. It is not proof of anything bad.</p>
     </div>
   );
 }
@@ -138,12 +163,11 @@ export function HoldingCard({ h, i, defaultOpen }) {
       {openPanel && (
         <div className="detail" id={panel}>
           <p className="basis-line"><span className={"basis" + (h.est.basis === "quote" ? " live" : "")}>{h.est.basis === "quote" ? "Live quote" : "Estimate only"}</span> <span className="mini-note">{h.est.basis === "quote" ? "Jupiter was asked what selling the whole balance would return." : "Worked out from the size of its trading pools. No live quote."}</span></p>
-          <p className="why-text"><b>Egress says:</b> {h.reason}</p>
-          <dl>
-            <div><dt>If you sold it all now</dt><dd>{h.verdict === "unknown" ? "Unknown" : "~" + usd(h.est.receive) + " back (" + pct(h.est.slip) + (h.est.basis === "quote" ? " below value, live quote)" : " price impact, est.)")}</dd></div>
-            <div><dt>Sellable at ≤2% impact</dt><dd>{h.verdict === "unknown" ? "Unknown" : h.est.sellableAt2 >= h.value ? "All of it" : usd(h.est.sellableAt2)}</dd></div>
-            <div><dt>Liquidity, all pools</dt><dd>{h.reserveKnown || h.tokenType === "native" ? usd(h.reserve) : "Unknown"}</dd></div>
-            {h.ageDays != null && <div><dt>Oldest pool</dt><dd>{h.ageDays < 1 ? "under a day" : Math.round(h.ageDays) + " days"}</dd></div>}
+          <dl className="stats">
+            <div><dt>If you sold it all now</dt><dd>{h.verdict === "unknown" ? "Unknown" : <>about <b>{usd(h.est.receive)}</b><span className="dd-sub">{pct(h.est.slip)} less than it looks worth · {h.est.basis === "quote" ? "live quote" : "estimate"}</span></>}</dd></div>
+            <div><dt>Most you can sell at once with under 2% drop</dt><dd>{h.verdict === "unknown" ? "Unknown" : h.est.sellableAt2 >= h.value ? "All of it" : <b>{usd(h.est.sellableAt2)}</b>}</dd></div>
+            <div><dt>Money in its trading pools</dt><dd>{h.reserveKnown || h.tokenType === "native" ? usd(h.reserve) : "Unknown"}</dd></div>
+            {h.ageDays != null && <div><dt>Trading since</dt><dd>{h.ageDays < 1 ? "less than a day" : Math.round(h.ageDays) + " days ago"}</dd></div>}
           </dl>
           <p className="plain">{PLAIN.impact}</p>
           <QuoteCompare h={h} />
@@ -152,11 +176,11 @@ export function HoldingCard({ h, i, defaultOpen }) {
           <Trades h={h} />
           {h.flags.length > 0 && <ul className="flags">{h.flags.map((f, k) => <li key={k} className={"flag-" + f.level}>{f.text}{FLAG_PLAIN[f.code] && <span className="plain">{FLAG_PLAIN[f.code]}</span>}</li>)}</ul>}
           {h.pools.length > 0 && (
-            <table className="pools"><thead><tr><th>Pool</th><th>DEX</th><th>Liquidity</th></tr></thead>
+            <table className="pools"><caption className="mini-k">Where it trades</caption><thead><tr><th>Pool</th><th>Exchange</th><th>Money in pool</th></tr></thead>
               <tbody>{h.pools.slice(0, 4).map((p) => <tr key={p.address}><td><a href={"https://www.geckoterminal.com/solana/pools/" + p.address} target="_blank" rel="noreferrer">{p.name}</a></td><td>{p.dex}</td><td>{usd(p.reserveUsd)}</td></tr>)}</tbody></table>
           )}
-          {!h.locksChecked && <p className="mini-note">Locks (freeze/mint authority, holders) are checked for the largest tokens only. This one was sized from liquidity alone.</p>}
-          <p className="mint">Mint <code>{h.address}</code></p>
+          {!h.locksChecked && <p className="mini-note">Safety checks (freeze, new supply, holders) run for the largest tokens only. This one was judged on pool size alone.</p>}
+          <p className="mint">Token address <code>{h.address}</code></p>
           <DataBadge />
         </div>
       )}

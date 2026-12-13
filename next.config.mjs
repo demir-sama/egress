@@ -30,6 +30,10 @@ const security = [
 export default {
   reactStrictMode: true,
   poweredByHeader: false,
+  async redirects() {
+    // /check is the Blink-friendly URL (see /actions.json); people who open it land on the token check.
+    return [{ source: "/check", destination: "/#token-check", permanent: false }];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: security },

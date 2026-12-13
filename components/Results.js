@@ -53,7 +53,7 @@ export function Results({ d, openSym, isDemo, onDemo, diff, refreshing }) {
         <p className="counts">
           <span className="tag-walk"><i />{d.counts.walk} easy to sell</span><span className="tag-squeeze"><i />{d.counts.squeeze} sell in pieces</span><span className="tag-stuck"><i />{d.counts.stuck} can't sell</span>{d.counts.unknown > 0 && <span className="tag-unknown"><i />{d.counts.unknown} can't tell</span>}
         </p>
-        <p className="sub">Wallet <span className="mono">{d.wallet?.slice(0, 6)}…{d.wallet?.slice(-6)}</span>. "If you sell today" uses live Jupiter quotes for {d.quoted ?? 0} of the {Math.min(d.holdings.length, d.quoteLimit || 10)} largest tokens and estimates for the rest. A token with no way out counts as $0.</p>
+        <p className="sub">Wallet {d.solName ? <><b>{d.solName}</b> = </> : null}<span className="mono">{d.wallet?.slice(0, 6)}…{d.wallet?.slice(-6)}</span>{d.solName ? " (name looked up with Solana Name Service)" : ""}. "If you sell today" uses live Jupiter quotes for {d.quoted ?? 0} of the {Math.min(d.holdings.length, d.quoteLimit || 10)} largest tokens and estimates for the rest. A token with no way out counts as $0.</p>
         <DataBadge />
       </div>
       )}
