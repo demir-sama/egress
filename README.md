@@ -89,11 +89,11 @@ To switch after 31 Dec: create a free Demo key at coingecko.com/en/api, add it a
 - **Solana Action / Blink**: not shipped, because it could not be verified end to end in a Blink client.
 
 ## Screens
-| Demo wallet: every token is a door | Evidence panel for an impostor "USDT" |
+| Demo wallet: summary first, every token is a door | Token check before buying (JUP, $2,000): estimate vs live quote, Crowd check dance floor |
 |---|---|
 | ![Demo wallet results](docs/screenshot-demo.svg) | ![Evidence panel](docs/screenshot-evidence.svg) |
 
-Mobile: [docs/screenshot-mobile.svg](docs/screenshot-mobile.svg). Screens are captured from the running app with live Coingecko data.
+Mobile (390 px): [docs/screenshot-mobile.svg](docs/screenshot-mobile.svg). Screens are captured from the running app with live Coingecko data.
 
 ## Architecture
 ```mermaid
