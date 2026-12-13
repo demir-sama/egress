@@ -172,7 +172,6 @@ export default function Home() {
 
       <section className="hero">
         <div className="hero-copy">
-          <p className="eyebrow">Sell check for Solana wallets</p>
           <h1>Can you really sell your tokens?</h1>
           <p className="lede">A wallet shows what each token looks worth. Egress shows what you would actually get if you sold it today.</p>
           <button className="btn primary big" onClick={demo} disabled={busy}>{busy && state.label === "the demo wallet" ? "Finding one…" : "See a trapped token"}</button>
@@ -186,7 +185,10 @@ export default function Home() {
               <button type="button" className="btn ghost" onClick={connect} disabled={busy}>{wallet ? "Connected " + short(wallet) : "Connect wallet"}</button>
             </form>
             <ConnectNote cn={cn} />
-            <TokenCheck />
+            <details className="tc-toggle">
+              <summary>Check a token instead</summary>
+              <TokenCheck />
+            </details>
           </div>
         </div>
         <ol className="explain" aria-label="What the doors mean">
