@@ -25,7 +25,7 @@ git clone https://github.com/demir-sama/egress && cd egress
 npm install
 cp .env.example .env.local   # add CG_DEMO_KEY: a free CoinGecko Demo key from https://www.coingecko.com/en/api
 npm run dev                  # http://localhost:3000, then try /check/demo?amount=1000 or /?demo=1
-npm test                     # 182 unit tests, no network
+npm test                     # 184 unit tests, no network
 npm run build
 # optional browser smoke test:
 npm i --no-save playwright && npx playwright install chromium
@@ -50,7 +50,7 @@ git clone https://github.com/demir-sama/egress && cd egress
 cp .env.example .env.local   # optional: add CG_DEMO_KEY (free CoinGecko Demo key). With no key the demo wallet runs on the recorded sample
 npm install
 npm run dev                  # open http://localhost:3000, type BONK and $500, press "Check the exit" (or open /check/demo?amount=2000)
-npm test                     # 182 unit tests, no network
+npm test                     # 184 unit tests, no network
 npm i --no-save playwright && npx playwright install chromium
 BASE_URL=http://localhost:3000 npm run test:e2e   # browser smoke test: check before you buy, share link, demo token, reveal, Why?, 390 px, Blink
 ```
@@ -71,7 +71,7 @@ BASE_URL=http://localhost:3000 npm run test:e2e   # browser smoke test: check be
 - **Two liquidity figures, labelled apart.** "Token liquidity, all pools (CoinGecko total)" is CoinGecko's token-level `total_reserve_in_usd`, which counts only the token's own side of its pools; it feeds the estimates as it is (not halved) and the evidence list. "This pool's total" in the pool table is each pool's own `reserve_in_usd`, both sides. They are different measurements and don't match.
 - **Is the way out getting narrower?** CoinGecko onchain OHLCV for the main pool: the last 7 days of trading vs the 7 before. Shown as a reason, not used to colour the light, because weekly volume swings a lot even on deep tokens.
 - **A share link per check**: `/check/<token>?amount=500`, server-rendered, with its own title, description and share image (`/api/card?buy=<mint>&usd=500`). `/check/demo?amount=2000` is the seeded demo token (CBUCKS): live first, the recorded sample (labelled) if live data fails or takes over 9 s.
-- **Blink**: "Check before you buy" is the first button of the Egress Action (token + amount), and `/api/actions/exit-check?buy=<mint>` is a ready-made Blink for one token with $100 / $500 / $2,000 buttons. Text answers only, never a transaction.
+- **Blink**: "Check before you buy" is the first button of the Egress Action, in one box for the token and the dollars you'd spend (for example "BONK 1000"; no amount means $1,000), and `/api/actions/exit-check?buy=<mint>` is a ready-made Blink for one token with $100 / $500 / $2,000 buttons. Text answers only, never a transaction. Tested in the official Dialect Blinks client (@dialectlabs/blinks 0.22.5, rendered locally in headless Chromium on 13 Dec 2026, since dial.to was unreachable): all five buttons render and answer with text, nothing was ever sent for signing; a real wallet app and the dial.to site itself were not tested.
 - An unknown token, no pool, no price and API errors each get a plain message and a link to the demo token. Never a blank screen.
 
 ## What's new (13 Dec, after the first submission)
@@ -190,7 +190,7 @@ Each card lists every signal with its value, threshold, source and result (Block
 - Live quotes from Jupiter, Solana's swap aggregator (read-only): USDC → token for the buy and token → USDC for the sale.
 - Solscan links for every wallet on the crowd dance floor.
 - Wallet connect: Phantom, Solflare or Backpack (injected Solana provider) to read your public key. Egress never asks you to sign.
-- **Solana Action / Blink** (`/api/actions/exit-check`, `/actions.json`): GET returns the Action (icon, title, description, inputs for the connected wallet, a wallet or .sol name, or a token + amount); POST runs the same engine and answers with a `post` response whose next action is shown inline, plus an `external-link` to the full check. CORS and `X-Action-Version` / `X-Blockchain-Ids` headers per the spec. "Check my connected wallet" uses only the `account` public key the Blink client sends. No transaction is ever built.
+- **Solana Action / Blink** (`/api/actions/exit-check`, `/actions.json`): GET returns the Action (icon, title, description, inputs for the connected wallet, a wallet or .sol name, a token before you buy (one box for the token and the dollars, like "BONK 1000"), or a token address); no button asks for two inputs, so Blink clients that draw a form show all five buttons; POST runs the same engine and answers with a `post` response whose next action is shown inline, plus an `external-link` to the full check. CORS and `X-Action-Version` / `X-Blockchain-Ids` headers per the spec. "Check my connected wallet" uses only the `account` public key the Blink client sends. No transaction is ever built.
 - **.sol names** resolved through Solana Name Service (SNS SDK proxy) in the wallet box and the Blink.
 
 ## More setup options
@@ -329,7 +329,7 @@ flowchart LR
 | Presentation | `app/page.js`, `components/` | Rendering only; no business rules in the UI. |
 
 ### Why it is built this way
-- **Engine as pure functions** so every verdict is unit-tested without the network (`npm test`, 182 tests, including the reveal (biggest real gap, no-gap case, Live quote / Estimate / Sample label) and the snapshot fallback, and including a check that the "sellable at up to 2%" figure really costs 2% under the same model, and that the recorded demo produces all three verdicts and an impostor).
+- **Engine as pure functions** so every verdict is unit-tested without the network (`npm test`, 184 tests, including the reveal (biggest real gap, no-gap case, Live quote / Estimate / Sample label) and the snapshot fallback, and including a check that the "sellable at up to 2%" figure really costs 2% under the same model, and that the recorded demo produces all three verdicts and an impostor).
 - **Credit budget** (Analyst path): one wallet check costs 1 balances call plus 2 calls (info + pools) for each of the 12 largest tokens. Smaller holdings are judged on liquidity alone and labelled as such, which keeps a 100-token whale under ~25 calls. Recent trades are fetched only when a user opens a door.
 - **Caching**: identical calls are served from memory within 60 s while the Analyst plan is primary, and for 5 to 30 minutes per endpoint while the free Demo plan is primary (see the plan table above). Concurrent identical calls share one request, so a shared link going round doesn't multiply API usage. Live responses are also cached by Vercel's CDN: the demo wallet for 30 min, other wallets for 5 min, token checks and recent sells for 10 min. Non-live responses (snapshot, errors) are `private`.
 - **Rate limits**: our own 30 requests/min per IP protects the key; on a CoinGecko 429 the client waits 1.2 s and retries once, then the UI says so plainly instead of showing a blank screen. The demo wallet always renders, falling back to the recorded snapshot.
@@ -338,7 +338,7 @@ flowchart LR
 
 ## Tests
 ```bash
-npm test   # 182 tests: price-uncertain bucket (shown = recoverable + gap + uncertain), deciding-row order, evidence rows (missing never passes, thin never malicious, one deciding row), deep-and-widely-traded rule, reference-price disputes, one token-check engine, exit health history (trends compare like with like, alerts, backfill, shards, cron schedule), the three measurements, sell simulator, recoverable rule, check before you buy (round trip, lights, reasons, search ranking, inputs, Blink), Action metadata and read-only buttons, OHLCV trend maths, .sol names, exit math, verdict thresholds, quotes, Unknown, crowd math and thresholds, reveal and labels, snapshot fallback, plan switching, cooldowns, cache
+npm test   # 184 tests: price-uncertain bucket (shown = recoverable + gap + uncertain), deciding-row order, evidence rows (missing never passes, thin never malicious, one deciding row), deep-and-widely-traded rule, reference-price disputes, one token-check engine, exit health history (trends compare like with like, alerts, backfill, shards, cron schedule), the three measurements, sell simulator, recoverable rule, check before you buy (round trip, lights, reasons, search ranking, inputs, Blink), Action metadata and read-only buttons, OHLCV trend maths, .sol names, exit math, verdict thresholds, quotes, Unknown, crowd math and thresholds, reveal and labels, snapshot fallback, plan switching, cooldowns, cache
 ```
 
 ## Build log (from 1 December, real git history)
