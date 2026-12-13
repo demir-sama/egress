@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { HoldingCard, Trend, DataBadge } from "./HoldingCard";
 import { Useful } from "./Results";
+import { Ladder } from "./Ladder";
 import { usd, pct, whenLabel } from "./format";
 
 const LIGHT = {
@@ -73,6 +74,7 @@ export function PreBuyResult({ r, share }) {
           <div><dt>Biggest buy that's still easy to sell</dt><dd>{r.safeBuy == null ? "None: don't count on selling" : r.safeBuy >= 1e7 ? <b>More than $10M</b> : <b>about {usd(r.safeBuy)}</b>}<span className="dd-sub">You could sell all of it later with under a 2% price drop.</span></dd></div>
         </dl>
       )}
+      {r.priced && r.source !== "snapshot" && <Ladder token={r.mint} custom={r.roundTrip?.hold || r.usd} what="what your buy would be worth" />}
       <h3 className="pb-why-h">Why {L.label.split(" · ")[0].toLowerCase()}?</h3>
       <ul className="pb-reasons">{r.reasons.map((t, i) => <li key={i}>{t}</li>)}</ul>
       {r.trend && <Trend tr={{ ...r.trend }} />}
@@ -88,7 +90,7 @@ export function PreBuyResult({ r, share }) {
         <details className="tc-toggle pb-proof">
           <summary>See the proof: pools, holders, buyers</summary>
           <p className="mini-note">The same exit check Egress runs on wallets, for the tokens your {usd(r.usd)} would buy.</p>
-          <HoldingCard h={r.holding} i={0} defaultOpen />
+          <HoldingCard h={r.holding} i={0} defaultOpen noLadder />
         </details>
       )}
       <p className="mint">Token address <code>{r.mint}</code></p>

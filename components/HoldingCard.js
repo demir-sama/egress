@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { usd, pct, LABEL, short, PLAIN, FLAG_PLAIN } from "./format";
 import { plainReason, nextStep } from "../lib/plain.js";
 import { Counted } from "./ExitGap";
+import { Ladder } from "./Ladder";
 
 export function Door({ verdict, open, delay = 0 }) {
   const target = verdict === "unknown" ? 30 : verdict === "stuck" ? 6 : verdict === "squeeze" ? Math.max(22, Math.min(55, open * 70)) : 82;
@@ -145,7 +146,7 @@ export function DataBadge() {
   return <p className="data-badge">Data by CoinGecko API</p>;
 }
 
-export function HoldingCard({ h, d, i, defaultOpen }) {
+export function HoldingCard({ h, d, i, defaultOpen, noLadder }) {
   const [openPanel, setOpenPanel] = useState(Boolean(defaultOpen));
   const panel = "why-" + (h.address || "x").slice(0, 8) + "-" + i;
   return (
@@ -173,6 +174,7 @@ export function HoldingCard({ h, d, i, defaultOpen }) {
           </dl>
           <p className="plain">{PLAIN.impact}</p>
           <QuoteCompare h={h} />
+          {!noLadder && h.priceUsd > 0 && <Ladder token={h.tokenType === "native" ? "SOL" : h.address} custom={Math.min(1e7, h.value)} auto={false} what="your whole balance" />}
           <Crowd h={h} />
           <Holders h={h} />
           <Trades h={h} />
