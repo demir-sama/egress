@@ -52,9 +52,10 @@ export default function Methodology() {
       <table className="t">
         <thead><tr><th>Verdict</th><th>Rule</th></tr></thead>
         <tbody>
-          <tr><td className="t-walk">Walk out</td><td>Under 2% estimated impact for the whole position, no red or amber flags</td></tr>
-          <tr><td className="t-squeeze">Squeeze through</td><td>2 to 10% impact, or any warning (mint authority, top-10 holders at or above 50%, oldest pool under 7 days, freeze authority on a listed token)</td></tr>
-          <tr><td className="t-stuck">Stuck</td><td>Over 10% impact, under $1,000 liquidity, impostor ticker, honeypot, or freeze authority on an unlisted token</td></tr>
+          <tr><td className="t-walk">Open · walk out</td><td>Under 2% impact for the whole position (live Jupiter quote for the 10 largest holdings, else the estimate), no red or amber flags</td></tr>
+          <tr><td className="t-squeeze">Narrow · squeeze through</td><td>Crowd check Empty Room or Private Party on a token that isn't deep and listed; or 2 to 10% impact, or any warning (mint authority, top-10 holders at or above 50%, oldest pool under 7 days, freeze authority on a listed token)</td></tr>
+          <tr><td className="t-stuck">Jammed · stuck</td><td>Over 10% impact, under $1,000 liquidity, impostor ticker, honeypot, freeze authority on an unlisted token, or Jupiter finds no route to USDC</td></tr>
+          <tr><td>Unknown</td><td>No liquidity figure from Coingecko and no live quote. Missing data is never shown as Walk out</td></tr>
         </tbody>
       </table>
       <h2 id="limited-mode">Limited mode</h2>
