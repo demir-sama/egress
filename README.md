@@ -13,7 +13,7 @@ Egress is a sell check for Solana wallets. Press **See a trapped token** to open
 
 Built for Long Tail, the CoinGecko API x Superteam hackathon on Solana (Consumer Apps track). New project, built from 1 December (first commit 13 Dec 2026; see Build log).
 
-![Egress landing: three door states explained above the fold](docs/screenshot-landing.png)
+![Egress homepage: large headline, the one main button "See a trapped token", and the wallet input below it](docs/screenshot-landing.png)
 
 ## Problem
 Wallets show what a token is *worth*, not whether you can *sell* it. Long-tail tokens, thin pools and lookalike tickers ("USDT" that isn't USDT) trap people who are new to crypto.
@@ -66,8 +66,8 @@ With no key or if the API fails, the demo wallet falls back to a **recorded snap
 - **Exit check** for any Solana wallet: paste, connect (read-only) or open the demo. Then "$X on paper, about $Y if you sell today" and the counts (easy to sell, sell in pieces, can't sell).
 - **Each door shows three things**: the verdict, one plain reason and one next step (for example the largest amount you can sell at a time to keep the price drop under 2%). Everything else (the numbers, estimate vs live quote, holders, recent sells, pools, Crowd check) is behind a **Why?** button.
 - **Estimate vs live quote** on each of the 10 largest doors.
-- **Crowd check**: "300 trades. Only 19 wallets." with the dance floor, inside each checked door's **Why?** panel.
-- **Token check before buying**: paste any token address and a dollar amount.
+- **Crowd check**: shown as trades vs wallets, with the dance floor, inside each checked door's **Why?** panel.
+- **Token check before buying** (behind the "Check a token instead" toggle under the wallet input): paste any token address and a dollar amount.
 - **Plain English**: one line each for price impact, impostor ticker, freeze authority, mint authority and the crowd check.
 - **Share card** with door counts and paper vs sell-today value (never the wallet address).
 - **Watchlist without accounts** (collapsed under "Watchlist and alerts" below the results): press Watch on any wallet; the list lives in your browser (localStorage) and can be shared as a link (`/?watch=addr1,addr2`).
@@ -112,13 +112,17 @@ Set `CG_DEMO_KEY` (free Demo key) and `COINGECKO_API_KEY` (Analyst key). The sch
 - **Solana Action / Blink**: not shipped, because it could not be verified end to end in a Blink client.
 
 ## Screens
-| Demo wallet: summary first, every token is a door | Token check before buying (JUP, $2,000): estimate vs live quote, Crowd check dance floor |
+All screens were captured from the live app (https://egress-exit.vercel.app) with live CoinGecko data on 13 Dec 2026, about 15:00 WAT, in the current dark design.
+
+| Homepage: one headline, one main button "See a trapped token", wallet input below | Demo wallet: the reveal, "Looks like $X. You'd get about $Y.", labelled Live quote |
 |---|---|
-| ![Demo wallet results](docs/screenshot-demo.png) | ![Evidence panel](docs/screenshot-evidence.png) |
+| ![Homepage with the headline and the See a trapped token button](docs/screenshot-landing.png) | ![Demo wallet reveal: Looks like $X. You'd get about $Y., labelled Live quote](docs/screenshot-demo.png) |
 
-![Token check before buying (JUP, $2,000): estimate vs live quote, Crowd check](docs/screenshot-token-check.png)
+| CBUCKS door with Why? open: estimate vs live quote, Crowd check, holders | Token check before buying (JUP, $2,000): result card |
+|---|---|
+| ![CBUCKS evidence panel with Why? open](docs/screenshot-evidence.png) | ![Token check before buying (JUP, $2,000)](docs/screenshot-token-check.png) |
 
-Mobile (390 px): ![Mobile view (390 px)](docs/screenshot-mobile.png). Screens are captured from the running app with live CoinGecko data.
+Mobile (390 px), the demo reveal: ![Mobile view of the demo reveal (390 px)](docs/screenshot-mobile.png)
 
 ## Architecture
 ```mermaid
@@ -156,7 +160,7 @@ flowchart LR
 | Presentation | `app/page.js`, `components/` | Rendering only; no business rules in the UI. |
 
 ### Why it is built this way
-- **Engine as pure functions** so every verdict is unit-tested without the network (`npm test`, 63 tests, including the reveal (biggest real gap, no-gap case, Live quote / Estimate / Sample label) and the snapshot fallback, and including a check that the "sellable at up to 2%" figure really costs 2% under the same model, and that the recorded demo produces all three verdicts and an impostor).
+- **Engine as pure functions** so every verdict is unit-tested without the network (`npm test`, 72 tests, including the reveal (biggest real gap, no-gap case, Live quote / Estimate / Sample label) and the snapshot fallback, and including a check that the "sellable at up to 2%" figure really costs 2% under the same model, and that the recorded demo produces all three verdicts and an impostor).
 - **Credit budget** (Analyst path): one wallet check costs 1 balances call plus 2 calls (info + pools) for each of the 12 largest tokens. Smaller holdings are judged on liquidity alone and labelled as such, which keeps a 100-token whale under ~25 calls. Recent trades are fetched only when a user opens a door.
 - **Caching**: identical calls are served from memory within 60 s while the Analyst plan is primary, and for 5 to 30 minutes per endpoint while the free Demo plan is primary (see the plan table above). Concurrent identical calls share one request, and concurrent identical calls share one request, so a shared link going round doesn't multiply API usage. Live responses are also cached by Vercel's CDN: the demo wallet for 30 min, other wallets for 5 min, token checks and recent sells for 10 min. Non-live responses (snapshot, errors) are `private`.
 - **Rate limits**: our own 30 requests/min per IP protects the key; on a CoinGecko 429 the client waits 1.2 s and retries once, then the UI says so plainly instead of showing a blank screen. The demo wallet always renders, falling back to the recorded snapshot.
@@ -165,7 +169,7 @@ flowchart LR
 
 ## Tests
 ```bash
-npm test   # 63 tests: exit math, verdict thresholds, quotes, Unknown, crowd math and thresholds, reveal and labels, snapshot fallback, plan switching, cooldowns, cache
+npm test   # 72 tests: exit math, verdict thresholds, quotes, Unknown, crowd math and thresholds, reveal and labels, snapshot fallback, plan switching, cooldowns, cache
 ```
 
 ## Build log (from 1 December, real git history)
@@ -184,4 +188,24 @@ Taken from `git log` on `main`; times are commit times in WAT. Every commit in t
 | 00:20 | 54e13c9 | Group share actions; open= accepts a mint prefix; hide share on empty wallets |
 | 00:26 | b43e35b | Architecture refactor (pure engine, cached client, rate limit, tests), premium UI pass, README screenshots and rationale |
 | 00:29 | 143c497 | Engine: freeze authority on listed-but-shallow tokens is a warning, not a jam (EURC, JLP); test added |
-| 00:53 | bd92967 | Real product: watchlist + changes since last check, alerts, About/Privacy/Terms/Method pages, PWA, SEO, se[+1379 bytes at .content[1].resource.text]
+| 00:53 | bd92967 | Real product: watchlist + changes since last check, alerts, About/Privacy/Terms/Method pages, PWA, SEO, security headers, structured logs, health check, Demo-plan fallback |
+| 00:55 | c069d29 | README: product features, Demo-plan longevity, not-included list; FAQ and Watch button styles |
+| 01:10 | 5484986 | Live Jupiter quotes, summary first, next step per door, Crowd check (pool trades), token check before buying, plain English, Unknown verdict, share card without wallet address; 32 tests |
+| 01:18 | 0cb91a5 | README: Jupiter quotes, Crowd check thresholds, summary math, build log; new screenshots |
+| 01:20 | 725157f | Method page: Open/Narrow/Jammed wording, Unknown, live quote and crowd rules |
+| 01:52 | 718fe7f | Run on free CoinGecko Demo plan with Analyst backup, long caching, credit estimates |
+| 01:59 | bea79e0 | Schedule: Analyst plan primary until end of 22 Dec WAT, then free Demo plan |
+| 02:06 | 120dd50 | Final submission polish: CoinGecko spelling and attribution, README accuracy, build log from git history, demo script |
+| 02:08 | 6cf4d8d | README: remove duplicated sections introduced by the previous edit |
+| 02:21 | bcf1980 | Add real PNG screenshots of the live app |
+| 02:22 | 8b6a470 | README: use real PNG screenshots |
+| 02:49 | 7ef8434 | Simplest first look: reveal of the biggest real gap, one main button, plain doors with Why?, sample-first demo with labelled fallback |
+| 03:14 | a3495f4 | Demo wallet swap: a public wallet whose biggest real gap is about $28.6K (CBUCKS); re-recorded sample, tests and demo script updated |
+| 03:19 | cadb1a1 | Fix Connect wallet: provider order, already-connected wallets, honest errors, mobile deep links into Phantom/Solflare; read-only, with unit tests |
+| 03:30 | 182f695 | Restyle for clarity: dark wall, exit-sign green / amber / red with text labels, one font, big headline, one main button with the wallet input under it, token check behind a quiet toggle, simpler door cards. CSS and markup only |
+| 14:40 | 00f0403 | README: add demo video link |
+
+## Credits
+Built by Demir ([demir-sama](https://github.com/demir-sama)). MIT licence. Not financial advice.
+
+Data by CoinGecko API. Data provided by CoinGecko. On-chain data provided by GeckoTerminal. Sell quotes by Jupiter.
