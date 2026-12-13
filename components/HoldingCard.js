@@ -2,6 +2,7 @@
 /** Presentation: one holding as a floor-plan door, with an expandable evidence panel. */
 import { useEffect, useState } from "react";
 import { usd, pct, LABEL, short, PLAIN, FLAG_PLAIN } from "./format";
+import { plainReason, nextStep } from "../lib/plain.js";
 
 export function Door({ verdict, open, delay = 0 }) {
   const target = verdict === "unknown" ? 30 : verdict === "stuck" ? 6 : verdict === "squeeze" ? Math.max(22, Math.min(55, open * 70)) : 82;
@@ -55,14 +56,6 @@ function Trades({ h }) {
       <div className="mini-note">{t.note} Based on the last {t.count} trades{t.spanHours != null ? " over " + (t.spanHours < 1 / 60 ? Math.max(1, Math.round(t.spanHours * 3600)) + " s" : t.spanHours < 1 ? Math.round(t.spanHours * 60) + " min" : t.spanHours.toFixed(1) + " h") : ""}.</div>
     </div>
   );
-}
-
-/** Plain next step for a door. */
-export function nextStep(h) {
-  if (h.verdict === "unknown") return "Unknown: check the pools yourself before counting on this.";
-  if (h.verdict === "stuck") return h.est.basis === "quote" && !h.flags.some((f) => f.level === "red") ? "Sell at most " + usd(h.est.sellableAt2) + " at under 2% price impact." : "Don't count on selling this.";
-  if (h.est.sellableAt2 >= h.value) return "Sell all of it at under 2% price impact.";
-  return "Sell up to " + usd(h.est.sellableAt2) + " at under 2% price impact, then wait.";
 }
 
 const CROWD_NAME = { packed: "Packed", party: "Private Party", empty: "Empty Room" };
@@ -128,21 +121,24 @@ export function DataBadge() {
 
 export function HoldingCard({ h, i, defaultOpen }) {
   const [openPanel, setOpenPanel] = useState(Boolean(defaultOpen));
+  const panel = "why-" + (h.address || "x").slice(0, 8) + "-" + i;
   return (
     <article className={"card v-" + h.verdict} style={{ animationDelay: Math.min(i, 12) * 60 + "ms" }}>
-      <button className="card-main" onClick={() => setOpenPanel(!openPanel)} aria-expanded={openPanel}>
+      <div className="card-main">
         <Door verdict={h.verdict} open={h.est.openFraction} delay={Math.min(i, 12) * 90} />
         <div className="card-body">
           <div className="row"><span className="sym">{h.symbol}</span><span className="val">{usd(h.value)}</span></div>
-          {h.name && h.name !== h.symbol && <div className="tok-name">{h.name}</div>}
-          <div className="tags"><span className={"verdict tag-" + h.verdict}>{LABEL[h.verdict]}</span><span className={"basis" + (h.est.basis === "quote" ? " live" : "")}>{h.est.basis === "quote" ? "Live quote" : "Estimate only"}</span></div>
+          {h.name && h.name.toLowerCase() !== h.symbol.toLowerCase() && <div className="tok-name">{h.name}</div>}
+          <div className="tags"><span className={"verdict tag-" + h.verdict}>{LABEL[h.verdict]}</span></div>
+          <p className="reason">{plainReason(h)}</p>
           <p className="next"><b>Next step:</b> {nextStep(h)}</p>
-          <p className="reason">{h.reason}</p>
-          {h.crowd && !h.crowd.error && <p className={"hc hc-" + h.crowd.verdict}>{h.crowd.headline}</p>}
+          <button type="button" className="why" onClick={() => setOpenPanel(!openPanel)} aria-expanded={openPanel} aria-controls={panel}>Why?<span aria-hidden="true" className="chev" /></button>
         </div>
-      </button>
+      </div>
       {openPanel && (
-        <div className="detail">
+        <div className="detail" id={panel}>
+          <p className="basis-line"><span className={"basis" + (h.est.basis === "quote" ? " live" : "")}>{h.est.basis === "quote" ? "Live quote" : "Estimate only"}</span> <span className="mini-note">{h.est.basis === "quote" ? "Jupiter was asked what selling the whole balance would return." : "Worked out from the size of its trading pools. No live quote."}</span></p>
+          <p className="why-text"><b>Egress says:</b> {h.reason}</p>
           <dl>
             <div><dt>If you sold it all now</dt><dd>{h.verdict === "unknown" ? "Unknown" : "~" + usd(h.est.receive) + " back (" + pct(h.est.slip) + (h.est.basis === "quote" ? " below value, live quote)" : " price impact, est.)")}</dd></div>
             <div><dt>Sellable at ≤2% impact</dt><dd>{h.verdict === "unknown" ? "Unknown" : h.est.sellableAt2 >= h.value ? "All of it" : usd(h.est.sellableAt2)}</dd></div>

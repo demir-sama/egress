@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { walletWithFallback, isSolanaAddress, DEMO_WALLET } from "../../../lib/coingecko";
+import { walletWithFallback, sampleWallet, isSolanaAddress, DEMO_WALLET } from "../../../lib/coingecko";
 import { cgStats, planSince } from "../../../lib/cg-client";
 import { checkRate } from "../../../lib/rate-limit";
 import { log, shortAddr } from "../../../lib/log";
@@ -7,7 +7,7 @@ import { log, shortAddr } from "../../../lib/log";
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
-/** GET /api/wallet?address=<solana address> | ?demo=1 */
+/** GET /api/wallet?address=<solana address> | ?demo=1 | ?demo=1&sample=1 (recorded snapshot only, instant) */
 export async function GET(req) {
   const t0 = Date.now();
   const rid = req.headers.get("x-vercel-id") || crypto.randomUUID();
@@ -17,6 +17,10 @@ export async function GET(req) {
   if (!isSolanaAddress(address)) {
     log("info", "wallet.invalid", { rid });
     return NextResponse.json({ error: "That doesn't look like a Solana address. It should be 32 to 44 letters and numbers." }, { status: 400 });
+  }
+  // The recorded sample, instantly: the demo shows it while live data loads, and keeps it if live data fails.
+  if (demo && searchParams.get("sample") === "1") {
+    return NextResponse.json(sampleWallet("Showing the recorded sample while live data loads."), { headers: { "cache-control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400", "x-egress-data-plan": "snapshot" } });
   }
   const rate = checkRate(req, { cost: demo ? 0 : 1 });
   if (!rate.ok && !demo) {

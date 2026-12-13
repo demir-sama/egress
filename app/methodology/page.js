@@ -4,18 +4,18 @@ export const metadata = { title: "Method and FAQ", description: "How Egress deci
 const FAQ = [
   [
     "What does each door mean?",
-    "Walk out: you could sell the whole position for under 2% estimated price impact and nothing locks the door. Squeeze through: selling all at once would cost 2 to 10%, or there is a warning such as mint authority, concentrated holders or a very new pool. Stuck: over 10% impact, under $1,000 of liquidity, an impostor ticker, a honeypot flag, or an issuer that can freeze an unlisted token."
+    "Open (easy to sell): you could sell the whole position for under 2% estimated price impact and nothing locks the door. Narrow (sell in pieces): selling all at once would cost 2 to 10%, or there is a warning such as mint authority, concentrated holders or a very new pool. Jammed (can't sell): over 10% impact, under $1,000 of liquidity, an impostor ticker, a honeypot flag, or an issuer that can freeze an unlisted token."
   ],
   [
     "How is price impact estimated?",
     "Selling value V into a pool side of T, where T is half the token's total liquidity in USD across pools, costs about V ÷ (T + V). This is the constant-product approximation. Real trades routed through aggregators or stable-swap pools can do better, so treat it as a cautious estimate."
   ],
   [
-    "Why is a stablecoin sometimes 'squeeze through'?",
+    "Why is a stablecoin sometimes 'narrow'?",
     "Very large stablecoin positions can exceed what the formula considers deep. Stable-swap pools move much less than the formula assumes, so for big stablecoin bags the estimate is pessimistic."
   ],
   [
-    "Why does real USDC have a freeze flag but still walk out?",
+    "Why does real USDC have a freeze flag but still show as open?",
     "Regulated stablecoins keep a freeze authority by design. For established assets (at least $5M liquidity and verified or listed on CoinGecko) Egress shows it as information, not a blocker."
   ],
   [
@@ -52,10 +52,10 @@ export default function Methodology() {
       <table className="t">
         <thead><tr><th>Verdict</th><th>Rule</th></tr></thead>
         <tbody>
-          <tr><td className="t-walk">Open · walk out</td><td>Under 2% impact for the whole position (live Jupiter quote for the 10 largest holdings, else the estimate), no red or amber flags</td></tr>
-          <tr><td className="t-squeeze">Narrow · squeeze through</td><td>Crowd check Empty Room or Private Party on a token that isn't deep and listed; or 2 to 10% impact, or any warning (mint authority, top-10 holders at or above 50%, oldest pool under 7 days, freeze authority on a listed token)</td></tr>
-          <tr><td className="t-stuck">Jammed · stuck</td><td>Over 10% impact, under $1,000 liquidity, impostor ticker, honeypot, freeze authority on an unlisted token, or Jupiter finds no route to USDC</td></tr>
-          <tr><td>Unknown</td><td>No liquidity figure from CoinGecko and no live quote. Missing data is never shown as Walk out</td></tr>
+          <tr><td className="t-walk">Open · easy to sell</td><td>Under 2% impact for the whole position (live Jupiter quote for the 10 largest holdings, else the estimate), no red or amber flags</td></tr>
+          <tr><td className="t-squeeze">Narrow · sell in pieces</td><td>Crowd check Empty Room or Private Party on a token that isn't deep and listed; or 2 to 10% impact, or any warning (mint authority, top-10 holders at or above 50%, oldest pool under 7 days, freeze authority on a listed token)</td></tr>
+          <tr><td className="t-stuck">Jammed · can't sell</td><td>Over 10% impact, under $1,000 liquidity, impostor ticker, honeypot, freeze authority on an unlisted token, or Jupiter finds no route to USDC</td></tr>
+          <tr><td>Unknown</td><td>No liquidity figure from CoinGecko and no live quote. Missing data is never shown as Open</td></tr>
         </tbody>
       </table>
       <h2 id="limited-mode">Free plan mode</h2>

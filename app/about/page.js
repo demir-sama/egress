@@ -8,7 +8,7 @@ export default function About() {
       <p>On Solana, a token can show a healthy dollar value while the pool behind it is too thin to sell into, the issuer can freeze it, or the ticker is a copy of a famous one. People find out when they try to sell. Egress checks before that moment.</p>
       <h2>What it does</h2>
       <ul>
-        <li>Turns every token in a wallet into a door: <b className="t-walk">walk out</b>, <b className="t-squeeze">squeeze through</b> or <b className="t-stuck">stuck</b>, with the reason in plain words.</li>
+        <li>Turns every token in a wallet into a door: <b className="t-walk">open</b>, <b className="t-squeeze">narrow</b> or <b className="t-stuck">jammed</b>, with the reason in plain words.</li>
         <li>Shows the evidence: estimated price impact, how much you could sell at up to 2%, who holds the supply, recent sell sizes and the pools behind it.</li>
         <li>Remembers wallets you watch in your browser and shows which doors moved since your last check.</li>
       </ul>

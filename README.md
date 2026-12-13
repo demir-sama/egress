@@ -2,12 +2,12 @@
 
 **Live app: https://egress-exit.vercel.app** (demo wallet: https://egress-exit.vercel.app/?demo=1)
 
-Egress is an exit check for Solana wallets. Paste an address, connect a wallet, or try the demo wallet: every token becomes a door.
+Egress is a sell check for Solana wallets. Press **See a trapped token** to open a real public wallet, or paste your own address. Every token becomes a door, and the page opens on one number: the holding with the biggest real gap, as *"Looks like $X. You'd get about $Y."*
 
-- **Open · walk out**: you could sell the whole position for under 2% price impact (live Jupiter quote when available, else an estimate), and nothing locks the door.
-- **Narrow · squeeze through**: you'd have to leave in pieces, or there is a warning worth reading (including a thin crowd).
-- **Jammed · stuck**: selling would cost over 10%, liquidity is under $1,000, the token is an impostor of a well-known ticker, it is flagged as a honeypot, or the issuer can freeze it.
-- **Unknown**: CoinGecko has no liquidity figure and no live quote came back. Missing data is never shown as Walk out.
+- **Open · easy to sell**: you could sell the whole position for under 2% price impact (live Jupiter quote when available, else an estimate), and nothing locks the door.
+- **Narrow · sell in pieces**: you'd have to leave in pieces, or there is a warning worth reading (including a thin crowd).
+- **Jammed · can't sell**: selling would cost over 10%, liquidity is under $1,000, the token is an impostor of a well-known ticker, it is flagged as a honeypot, or the issuer can freeze it.
+- **Unknown**: CoinGecko has no liquidity figure and no live quote came back. Missing data is never shown as Open.
 
 Built for Long Tail, the CoinGecko API x Superteam hackathon on Solana (Consumer Apps track). New project, built from 1 December (first commit 13 Dec 2026; see Build log).
 
@@ -59,15 +59,17 @@ npm run dev            # http://localhost:3000, or /?demo=1 for the demo wallet
 With no key or if the API fails, the demo wallet falls back to a **recorded snapshot** of real API responses (`data/seed.json`, captured 13 Dec 2026), labelled in the UI. Nothing in it is hand-edited.
 
 ## Product features
-- **Exit check** for any Solana wallet: paste, connect (read-only) or open the demo. Summary first: "$X on paper, about $Y if you sell today", then open, narrow and jammed counts.
-- **Next step on each door**: the largest amount sellable under 2% price impact, plus the main reason for the verdict.
+- **The reveal**: the page opens on one large line for the holding with the biggest real gap, "Looks like $X. You'd get about $Y.", labelled **Live quote**, **Estimate** or **Sample** with the time. A gap is real when selling costs at least $1 and at least 2% of the value (the app's own thresholds); the largest dollar gap wins, and a jammed token with $0 sellable counts. If no holding has a real gap it says so. Nothing is invented: both numbers are the holding's own value and its sell-today value from the wallet total. Unknown doors are never picked.
+- **One main button**: "See a trapped token" opens the demo wallet. The recorded sample appears at once (labelled Sample) and live data replaces it when it arrives; if live data fails, the sample stays and says so. The wallet and token inputs sit below the button.
+- **Exit check** for any Solana wallet: paste, connect (read-only) or open the demo. Then "$X on paper, about $Y if you sell today" and the counts (easy to sell, sell in pieces, can't sell).
+- **Each door shows three things**: the verdict, one plain reason and one next step (for example the largest amount you can sell at a time to keep the price drop under 2%). Everything else (the numbers, estimate vs live quote, holders, recent sells, pools, Crowd check) is behind a **Why?** button.
 - **Estimate vs live quote** on each of the 10 largest doors.
-- **Crowd check**: "300 trades. Only 19 wallets." on each checked door, with the dance floor in the detail panel.
+- **Crowd check**: "300 trades. Only 19 wallets." with the dance floor, inside each checked door's **Why?** panel.
 - **Token check before buying**: paste any token address and a dollar amount.
 - **Plain English**: one line each for price impact, impostor ticker, freeze authority, mint authority and the crowd check.
 - **Share card** with door counts and paper vs sell-today value (never the wallet address).
-- **Watchlist without accounts**: press Watch on any wallet; the list lives in your browser (localStorage) and can be shared as a link (`/?watch=addr1,addr2`).
-- **Changes since your last check**: every check saves a compact snapshot in your browser; the next check shows which doors moved (for example *walk out → stuck*), which tokens are new and which are gone.
+- **Watchlist without accounts** (collapsed under "Watchlist and alerts" below the results): press Watch on any wallet; the list lives in your browser (localStorage) and can be shared as a link (`/?watch=addr1,addr2`).
+- **Changes since your last check**: every check saves a compact snapshot in your browser; the next check shows which doors moved (for example *open → jammed*), which tokens are new and which are gone.
 - **Alerts**: with alerts on, the open app (tab or installed PWA) re-checks watched wallets every 30 minutes and shows a browser notification when a door moves. There is no push server or email (see *Not included* below).
 - **Installable app** (PWA manifest, icons, offline page), About, Method and FAQ, Privacy, Terms, custom 404 and error pages, sitemap, robots, Open Graph cards, JSON-LD.
 - **Ops**: structured JSON logs for every request (wallet addresses shortened), `/api/health` for uptime checks, Vercel Speed Insights (Web Analytics ready behind `NEXT_PUBLIC_VERCEL_ANALYTICS=1`), strict security headers (CSP, HSTS, frame-ancestors none, nosniff, referrer and permissions policies), per-IP and per-instance rate limits.
@@ -152,16 +154,16 @@ flowchart LR
 | Presentation | `app/page.js`, `components/` | Rendering only; no business rules in the UI. |
 
 ### Why it is built this way
-- **Engine as pure functions** so every verdict is unit-tested without the network (`npm test`, 52 tests, including a check that the "sellable at up to 2%" figure really costs 2% under the same model, and that the recorded demo produces all three verdicts and an impostor).
+- **Engine as pure functions** so every verdict is unit-tested without the network (`npm test`, 63 tests, including the reveal (biggest real gap, no-gap case, Live quote / Estimate / Sample label) and the snapshot fallback, and including a check that the "sellable at up to 2%" figure really costs 2% under the same model, and that the recorded demo produces all three verdicts and an impostor).
 - **Credit budget** (Analyst path): one wallet check costs 1 balances call plus 2 calls (info + pools) for each of the 12 largest tokens. Smaller holdings are judged on liquidity alone and labelled as such, which keeps a 100-token whale under ~25 calls. Recent trades are fetched only when a user opens a door.
 - **Caching**: identical calls are served from memory within 60 s while the Analyst plan is primary, and for 5 to 30 minutes per endpoint while the free Demo plan is primary (see the plan table above). Concurrent identical calls share one request, and concurrent identical calls share one request, so a shared link going round doesn't multiply API usage. Live responses are also cached by Vercel's CDN: the demo wallet for 30 min, other wallets for 5 min, token checks and recent sells for 10 min. Non-live responses (snapshot, errors) are `private`.
 - **Rate limits**: our own 30 requests/min per IP protects the key; on a CoinGecko 429 the client waits 1.2 s and retries once, then the UI says so plainly instead of showing a blank screen. The demo wallet always renders, falling back to the recorded snapshot.
-- **Thresholds** (`THRESHOLDS` in the engine): walk out under 2% impact, stuck over 10% or under $1,000 liquidity. Freeze/mint authority and holder concentration are shown as info, not blockers, for established assets (≥ $5M liquidity and verified or listed on CoinGecko) so real USDC is not called stuck.
+- **Thresholds** (`THRESHOLDS` in the engine): open under 2% impact, jammed over 10% or under $1,000 liquidity. Freeze/mint authority and holder concentration are shown as info, not blockers, for established assets (≥ $5M liquidity and verified or listed on CoinGecko) so real USDC is not called stuck.
 - **Secrets**: the keys live only in a Vercel environment variable and `.env` (gitignored); `.env.example` ships empty.
 
 ## Tests
 ```bash
-npm test   # 52 tests: exit math, verdict thresholds, quotes, Unknown, crowd math and thresholds, snapshot, plan switching, cooldowns, cache
+npm test   # 63 tests: exit math, verdict thresholds, quotes, Unknown, crowd math and thresholds, reveal and labels, snapshot fallback, plan switching, cooldowns, cache
 ```
 
 ## Build log (from 1 December, real git history)
@@ -188,6 +190,9 @@ Taken from `git log` on `main`; times are commit times in WAT. Every commit in t
 | 01:52 | 718fe7f | Run on free CoinGecko Demo plan with Analyst backup, long caching, credit estimates |
 | 01:59 | bea79e0 | Schedule: Analyst plan primary until end of 22 Dec WAT, then free Demo plan |
 | 02:06 | 120dd50 | Final submission polish: CoinGecko spelling and attribution, README accuracy, build log from git history, demo script |
+| 02:08 | 6cf4d8d | README: remove duplicated sections introduced by the previous edit |
+| 02:21 | bcf1980 | Add real PNG screenshots of the live app |
+| 02:22 | 8b6a470 | README: use real PNG screenshots |
 
 ## Credits
 Built by Demir ([demir-sama](https://github.com/demir-sama)). MIT licence. Not financial advice.

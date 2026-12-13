@@ -18,7 +18,7 @@ async function notify(title, body) {
 }
 
 /** @param {{ onOpen: (address: string) => void }} props */
-export function Watchlist({ onOpen }) {
+export function Watchlist({ onOpen, defaultOpen = false }) {
   const [list, setList] = useState([]);
   const [status, setStatus] = useState({});
   const [busy, setBusy] = useState(false);
@@ -70,13 +70,13 @@ export function Watchlist({ onOpen }) {
     } else { const next = { notify: false }; setPrefs(next); writePrefs(next); }
   }
 
-  if (!list.length) return null;
   const share = () => { const u = new URL(window.location.origin); u.searchParams.set("watch", list.map((w) => w.address).join(",")); navigator.clipboard?.writeText(u.toString()); setCopied(true); setTimeout(() => setCopied(false), 1600); };
 
   return (
-    <section className="watch" aria-labelledby="watch-h">
+    <details className="watch more-tools" id="watchlist" open={defaultOpen || undefined}>
+      <summary><span id="watch-h">Watchlist and alerts</span><span className="mini">{list.length ? " · " + list.length + " saved" : ""}</span></summary>
+      {!list.length ? <p className="mini-note">You are not watching any wallet yet. Check a wallet, then press "Watch". Egress can re-check saved wallets and tell you when a door moves. Saved in this browser only.</p> : <>
       <div className="watch-head">
-        <h2 id="watch-h">Your watchlist</h2>
         <div className="watch-actions">
           <button className="btn primary sm" onClick={() => checkAll(false)} disabled={busy}>{busy ? "Checking…" : "Check all for changes"}</button>
           <button className="btn ghost sm" onClick={share}>{copied ? "Link copied" : "Share list"}</button>
@@ -104,6 +104,7 @@ export function Watchlist({ onOpen }) {
           );
         })}
       </ul>
-    </section>
+      </>}
+    </details>
   );
 }

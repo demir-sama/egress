@@ -1,8 +1,8 @@
 /** Display formatting helpers shared by components. */
-export const usd = (n) => n == null || !Number.isFinite(n) ? "Unknown" : n >= 1e9 ? "$" + (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? "$" + (n / 1e6).toFixed(2) + "M" : n >= 1e4 ? "$" + Math.round(n).toLocaleString("en-US") : "$" + n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+export const usd = (n) => n == null || !Number.isFinite(n) ? "Unknown" : n >= 1e9 ? "$" + (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? "$" + (n / 1e6).toFixed(2) + "M" : n >= 1e4 ? "$" + Math.round(n).toLocaleString("en-US") : n === 0 ? "$0" : "$" + n.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
 export const pct = (x) => x == null || !Number.isFinite(x) ? "Unknown" : (x * 100 < 0.1 ? "<0.1" : (x * 100).toFixed(1)) + "%";
-/** One door vocabulary: Open = walk out, Narrow = squeeze through, Jammed = stuck. */
-export const LABEL = { walk: "Open · walk out", squeeze: "Narrow · squeeze through", stuck: "Jammed · stuck", unknown: "Unknown" };
+/** One door vocabulary: Open, Narrow, Jammed, each with a plain-English verdict. */
+export const LABEL = { walk: "Open · easy to sell", squeeze: "Narrow · sell in pieces", stuck: "Jammed · can't sell", unknown: "Unknown · can't tell" };
 export const DOORWORD = { walk: "open", squeeze: "narrow", stuck: "jammed", unknown: "unknown" };
 export const short = (a) => (a ? a.slice(0, 4) + "…" + a.slice(-4) : "");
 
@@ -15,3 +15,10 @@ export const PLAIN = {
   crowd: "Crowd check: how many different wallets traded the main pool in the last 24 hours. Fewer wallets means fewer buyers when you sell.",
 };
 export const FLAG_PLAIN = { impostor: PLAIN.impostor, freeze: PLAIN.freeze, mint: PLAIN.mint, "crowd-empty": PLAIN.crowd, "crowd-party": PLAIN.crowd };
+
+/** "13 Dec, 02:23 GMT+1" in the reader's own time zone, or "" when there is no time. @param {string|null|undefined} iso */
+export function whenLabel(iso) {
+  const t = iso ? new Date(iso) : null;
+  if (!t || Number.isNaN(t.getTime())) return "";
+  return t.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZoneName: "short" });
+}

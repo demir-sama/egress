@@ -1,7 +1,7 @@
 "use client";
 /** Page orchestrator: input, wallet connect, request state. Presentation lives in /components. */
-import { useCallback, useEffect, useState } from "react";
-import { Door, HoldingCard, DataBadge } from "../components/HoldingCard";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Door, HoldingCard } from "../components/HoldingCard";
 import { Results, Skeleton } from "../components/Results";
 import { short, usd, PLAIN } from "../components/format";
 import { SiteHeader, SiteFooter } from "../components/SiteChrome";
@@ -17,7 +17,7 @@ function TokenCheck() {
   async function go(e) {
     e.preventDefault();
     const a = mint.trim(); const u = Number(amt);
-    if (!VALID(a)) return setSt({ status: "error", error: "That doesn't look like a Solana token address." });
+    if (!VALID(a)) return setSt({ status: "error", error: "That doesn't look like a Solana token address. It is 32 to 44 letters and numbers." });
     if (!(u >= 1)) return setSt({ status: "error", error: "Enter an amount of at least $1." });
     setSt({ status: "loading" });
     try {
@@ -28,15 +28,15 @@ function TokenCheck() {
     } catch { setSt({ status: "error", error: "Network problem. Try again." }); }
   }
   return (
-    <section className="tcheck" id="token-check" aria-labelledby="tc-h">
-      <h2 id="tc-h">Check a token before you buy</h2>
-      <p className="mini-note">Paste a token address and how much you'd put in. Egress tells you whether you could get that much back out.</p>
+    <div className="tcheck" id="token-check" role="group" aria-labelledby="tc-h">
+      <h3 id="tc-h">Thinking of buying a token?</h3>
+      <p className="mini-note">Paste its address and how much you would spend. Egress tells you whether you could get that money back out.</p>
       <form className="ask tc-form" onSubmit={go}>
         <label htmlFor="tc-mint" className="sr-only">Token address</label>
-        <input id="tc-mint" value={mint} onChange={(e) => setMint(e.target.value)} placeholder="Token address (mint)" spellCheck={false} autoComplete="off" />
+        <input id="tc-mint" value={mint} onChange={(e) => setMint(e.target.value)} placeholder="Token address" spellCheck={false} autoComplete="off" />
         <label htmlFor="tc-usd" className="sr-only">Amount in US dollars</label>
         <span className="usd-in"><span aria-hidden="true">$</span><input id="tc-usd" inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value.replace(/[^0-9.]/g, ""))} /></span>
-        <button className="btn primary" type="submit" disabled={st.status === "loading" || !mint.trim()}>{st.status === "loading" ? "Checking…" : "Check exit"}</button>
+        <button className="btn outline" type="submit" disabled={st.status === "loading" || !mint.trim()}>{st.status === "loading" ? "Checking…" : "Check this token"}</button>
       </form>
       <div aria-live="polite" className="sr-only">{st.status === "loading" ? "Checking token" : st.status === "done" ? "Token result ready" : ""}</div>
       {st.status === "loading" && <div className="card skel-card" aria-hidden="true" />}
@@ -44,20 +44,22 @@ function TokenCheck() {
       {st.status === "done" && (st.data.priced ? (
         <div className="tc-result">
           <p className="tc-title">If you bought {usd(st.data.usd)} of {st.data.holding.symbol}:</p>
-          <HoldingCard h={st.data.holding} i={0} defaultOpen />
+          <HoldingCard h={st.data.holding} i={0} />
         </div>
-      ) : <p className="status err" role="alert">CoinGecko has no price for this token, so its exit is Unknown.</p>)}
-    </section>
+      ) : <p className="status err" role="alert">CoinGecko has no price for this token, so Egress can't tell if you could sell it.</p>)}
+    </div>
   );
 }
 
 const VALID = (a) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a);
 
 const EXPLAIN = [
-  { v: "walk", open: 1, t: "Open · walk out", d: "Sell all of it for under 2% price impact." },
-  { v: "squeeze", open: 0.5, t: "Narrow · squeeze through", d: "Leave in pieces, or read the warning first." },
-  { v: "stuck", open: 0, t: "Jammed · stuck", d: "Thin liquidity, an impostor ticker, or a lock." },
+  { v: "walk", open: 1, t: "Open · easy to sell", d: "You could sell all of it and the price barely moves." },
+  { v: "squeeze", open: 0.5, t: "Narrow · sell in pieces", d: "Selling it all at once costs a lot, or there is a warning. Sell a bit at a time." },
+  { v: "stuck", open: 0, t: "Jammed · can't sell", d: "Almost no buyers, a lock, or a fake token. Don't count on getting anything." },
 ];
+
+const getJson = (url) => fetch(url).then(async (r) => { const j = await r.json().catch(() => null); return r.ok && j && !j.error ? j : null; }).catch(() => null);
 
 export default function Home() {
   const [address, setAddress] = useState("");
@@ -67,22 +69,53 @@ export default function Home() {
   const [diff, setDiff] = useState(null);
   const [incoming, setIncoming] = useState([]);
 
-  const run = useCallback(async (q, label) => {
-    setState({ status: "loading", label });
-    try {
-      const r = await fetch("/api/wallet?" + q);
-      const j = await r.json().catch(() => ({ error: "Unexpected response from the server." }));
-      if (!r.ok || j.error) return setState({ status: "error", error: j.error || "Something went wrong." });
-      // Compare with this browser's last check of the wallet, then save the new baseline.
+  const seq = useRef(0);
+  const [refreshing, setRefreshing] = useState(false);
+
+  /** Show a result, remember it for "since your last check" (live data only) and put it in the address bar. */
+  const show = useCallback((j, q, { demo: isDemo = false, scroll = true, final = true } = {}) => {
+    if (final && j.source === "live") {
       const next = snapshotOf(j);
       setDiff(diffSnapshots(readSnap(j.wallet), next));
       writeSnap(j.wallet, next);
-      setState({ status: "done", data: j, demo: q.startsWith("demo") });
-      try { const u = new URL(window.location.href); u.search = q.startsWith("demo") ? "?demo=1" : "?address=" + j.wallet; window.history.replaceState(null, "", u); } catch {}
-      requestAnimationFrame(() => document.getElementById("results")?.scrollIntoView({ behavior: "smooth", block: "start" }));
-    } catch { setState({ status: "error", error: "Network problem. Try again, or open the demo wallet." }); }
+    } else if (final) setDiff(null);
+    setState({ status: "done", data: j, demo: isDemo });
+    setRefreshing(!final);
+    try { const u = new URL(window.location.href); u.search = isDemo ? "?demo=1" : "?address=" + j.wallet; window.history.replaceState(null, "", u); } catch {}
+    if (scroll) requestAnimationFrame(() => document.getElementById("results")?.scrollIntoView({ behavior: "smooth", block: "start" }));
   }, []);
-  const demo = useCallback(() => run("demo=1", "the demo wallet"), [run]);
+
+  const run = useCallback(async (q, label) => {
+    const mine = ++seq.current;
+    setState({ status: "loading", label }); setRefreshing(false);
+    try {
+      const r = await fetch("/api/wallet?" + q);
+      const j = await r.json().catch(() => ({ error: "Unexpected response from the server." }));
+      if (mine !== seq.current) return;
+      if (!r.ok || j.error) return setState({ status: "error", error: j.error || "Something went wrong." });
+      show(j, q);
+    } catch { if (mine === seq.current) setState({ status: "error", error: "Network problem. Try again, or see a trapped token in the demo wallet." }); }
+  }, [show]);
+
+  /**
+   * The demo: the recorded sample appears at once (labelled Sample), live data swaps in when it arrives.
+   * If live data fails, the sample stays and says so. Never a blank screen.
+   */
+  const demo = useCallback(async () => {
+    const mine = ++seq.current;
+    setState({ status: "loading", label: "the demo wallet" }); setRefreshing(false);
+    let liveDone = false, shown = false;
+    const sampleP = getJson("/api/wallet?demo=1&sample=1");
+    const liveP = getJson("/api/wallet?demo=1");
+    sampleP.then((j) => { if (j && !liveDone && mine === seq.current) { shown = true; show(j, "demo=1", { demo: true, final: false }); } });
+    const live = await liveP; liveDone = true;
+    if (mine !== seq.current) return;
+    if (live) return show(live, "demo=1", { demo: true, scroll: !shown });
+    const sample = await sampleP;
+    if (mine !== seq.current) return;
+    if (sample) return show({ ...sample, note: "Live data was unavailable, so this is the recorded sample." }, "demo=1", { demo: true, scroll: !shown });
+    setState({ status: "error", error: "We couldn't reach Egress just now. Check your connection and try again." });
+  }, [show]);
 
   async function connect() {
     const p = window.phantom?.solana || window.solflare || window.backpack || window.solana;
@@ -101,9 +134,13 @@ export default function Home() {
     const shared = parseWatchParam(q.get("watch"), VALID);
     if (shared.length) { const have = new Set(readWatch().map((w) => w.address)); setIncoming(shared.filter((a) => !have.has(a))); }
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
-    if (q.get("demo") === "1") run("demo=1", "the demo wallet");
+    if (q.get("demo") === "1") demo();
     else if (q.get("address")) { setAddress(q.get("address")); run("address=" + encodeURIComponent(q.get("address")), "that wallet"); }
-  }, [run]);
+    else { // Warm the free recorded sample while the visitor reads, so the demo opens instantly.
+      const warm = () => fetch("/api/wallet?demo=1&sample=1").catch(() => {});
+      if ("requestIdleCallback" in window) requestIdleCallback(warm); else setTimeout(warm, 1500);
+    }
+  }, [run, demo]);
 
   const busy = state.status === "loading";
   return (
@@ -112,19 +149,21 @@ export default function Home() {
 
       <section className="hero">
         <div className="hero-copy">
-          <p className="eyebrow">Exit check for Solana wallets</p>
-          <h1>Before you hold it, know if you can leave.</h1>
-          <p className="lede">Paste any Solana wallet. Egress turns every token into a door and tells you, in plain words, whether you could actually sell it today.</p>
-          <form className="ask" onSubmit={(e) => { e.preventDefault(); if (address.trim()) run("address=" + encodeURIComponent(address.trim()), "that wallet"); }}>
-            <label htmlFor="addr" className="sr-only">Solana wallet address</label>
-            <input id="addr" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Paste a Solana wallet address" spellCheck={false} autoComplete="off" />
-            <button type="submit" className="btn primary" disabled={!address.trim() || busy}>{busy ? "Checking…" : "Check exits"}</button>
-          </form>
-          <div className="alt">
-            <button className="btn ghost" onClick={demo} disabled={busy}>Try the demo wallet</button>
-            <button className="btn ghost" onClick={connect} disabled={busy}>{wallet ? "Connected " + short(wallet) : "Connect wallet"}</button>
+          <p className="eyebrow">Sell check for Solana wallets</p>
+          <h1>Can you really sell your tokens?</h1>
+          <p className="lede">A wallet shows what each token looks worth. Egress shows what you would actually get if you sold it today.</p>
+          <button className="btn primary big" onClick={demo} disabled={busy}>{busy && state.label === "the demo wallet" ? "Finding one…" : "See a trapped token"}</button>
+          <p className="fine">Uses a real public wallet. Read-only: Egress never asks you to sign anything.</p>
+          <div className="own" role="group" aria-labelledby="own-h">
+            <h2 className="own-h" id="own-h">Or check your own</h2>
+            <form className="ask" onSubmit={(e) => { e.preventDefault(); if (address.trim()) run("address=" + encodeURIComponent(address.trim()), "that wallet"); }}>
+              <label htmlFor="addr" className="sr-only">Solana wallet address</label>
+              <input id="addr" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Paste a Solana wallet address" spellCheck={false} autoComplete="off" />
+              <button type="submit" className="btn outline" disabled={!address.trim() || busy}>{busy && state.label !== "the demo wallet" ? "Checking…" : "Check my wallet"}</button>
+              <button type="button" className="btn ghost" onClick={connect} disabled={busy}>{wallet ? "Connected " + short(wallet) : "Connect wallet"}</button>
+            </form>
+            <TokenCheck />
           </div>
-          <p className="fine">Read-only. Egress reads your public address and never asks you to sign anything.</p>
         </div>
         <ol className="explain" aria-label="What the doors mean">
           {EXPLAIN.map((x, i) => (
@@ -142,19 +181,18 @@ export default function Home() {
           <span><button className="btn primary sm" onClick={() => { addMany(incoming); setIncoming([]); }}>Add to my watchlist</button> <button className="btn ghost sm" onClick={() => setIncoming([])}>Dismiss</button></span>
         </section>
       )}
-      <Watchlist onOpen={(a) => { setAddress(a); run("address=" + a, "that wallet"); }} />
 
       <div aria-live="polite" className="sr-only">{busy ? "Checking " + state.label : state.status === "done" ? "Results ready" : ""}</div>
       {busy && <Skeleton />}
       {state.status === "error" && (
         <section className="status err" role="alert">
           <span>{state.error}</span>
-          <button className="btn ghost sm" onClick={demo}>Open the demo wallet</button>
+          <button className="btn ghost sm" onClick={demo}>See a trapped token</button>
         </section>
       )}
-      {state.status === "done" && state.data && <Results d={state.data} openSym={openSym} isDemo={state.demo} onDemo={demo} diff={diff} />}
+      {state.status === "done" && state.data && <Results d={state.data} openSym={openSym} isDemo={state.demo} onDemo={demo} diff={diff} refreshing={refreshing} />}
 
-      <TokenCheck />
+      <Watchlist defaultOpen={incoming.length > 0} onOpen={(a) => { setAddress(a); run("address=" + a, "that wallet"); }} />
 
       <section className="plain-words" aria-labelledby="pw-h">
         <h2 id="pw-h">In plain English</h2>
@@ -162,12 +200,12 @@ export default function Home() {
       </section>
 
       <section className="how" id="how">
-        <h2>Method <a className="more" href="/methodology">Full method and FAQ →</a></h2>
+        <h2>How it works <a className="more" href="/methodology">Full method and FAQ →</a></h2>
         <div className="how-grid">
-          <div><span className="step">01</span><b>Holdings</b><p>CoinGecko's onchain wallet balances for Solana give each token's USD value and its total liquidity across pools.</p></div>
-          <div><span className="step">02</span><b>Exit cost</b><p>A live Jupiter quote to USDC for the 10 largest holdings; otherwise V ÷ (half-liquidity + V) as an estimate. Under 2% is open, over 10% is jammed.</p></div>
-          <div><span className="step">03</span><b>Locks</b><p>GeckoTerminal token data adds freeze and mint authority, honeypot flags, holder concentration, pool age and impostor tickers.</p></div>
-          <div><span className="step">04</span><b>Evidence</b><p>Crowd check counts the wallets behind the main pool's last 300 trades. Open any door for the dance floor, holders, recent sells and pools.</p></div>
+          <div><span className="step">01</span><b>What it looks worth</b><p>CoinGecko's onchain wallet data gives each token's dollar value and how much money sits in its trading pools.</p></div>
+          <div><span className="step">02</span><b>What you would get</b><p>A live Jupiter quote to USDC for the 10 largest tokens; otherwise an estimate from pool size. Losing under 2% is open, over 10% is jammed.</p></div>
+          <div><span className="step">03</span><b>Warnings</b><p>GeckoTerminal token data adds freeze and mint rights, trap flags, who holds the supply, pool age and fake tickers.</p></div>
+          <div><span className="step">04</span><b>The proof</b><p>Press Why? on any token to see the evidence: holders, recent sells, pools and the crowd check.</p></div>
         </div>
       </section>
       <SiteFooter />
