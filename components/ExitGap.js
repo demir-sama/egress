@@ -6,9 +6,9 @@ import { exitGap, coverageOf, dataLabel, ageText } from "../lib/recoverable.js";
 
 const CONF = { high: "High", medium: "Medium", low: "Low", none: "None" };
 const CONF_WHY = {
-  high: "Live Jupiter quotes back at least 80% of the displayed value, and under 5% can't be verified.",
-  medium: "Live quotes back at least half of the displayed value.",
-  low: "Most of the value rests on estimates from pool size, or can't be verified.",
+  high: "High means at least 80% is quoted and under 5% can't be verified.",
+  medium: "Medium means at least half is quoted.",
+  low: "Low means most of the value rests on estimates from pool size, or can't be verified.",
   none: "Nothing here could be priced.",
 };
 
