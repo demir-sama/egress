@@ -69,16 +69,16 @@ test("inputs: amounts and token text are validated", () => {
   assert.equal(cleanQuery("x".repeat(100)).length, 64);
 });
 
-test("search ranking: exact symbol beats name match, then most money in pools", () => {
+test("search ranking: exact symbol first, then listed on CoinGecko, then trading volume; a spoof pool's huge reserve doesn't win", () => {
   const body = {
     data: [
-      { attributes: { reserve_in_usd: "100" }, relationships: { base_token: { data: { id: "solana_FAKE" } }, quote_token: { data: { id: "solana_SOL" } } } },
-      { attributes: { reserve_in_usd: "900000" }, relationships: { base_token: { data: { id: "solana_REAL" } }, quote_token: { data: { id: "solana_SOL" } } } },
+      { attributes: { reserve_in_usd: "357000000", volume_usd: { h24: "3" } }, relationships: { base_token: { data: { id: "solana_FAKE" } }, quote_token: { data: { id: "solana_SOL" } } } },
+      { attributes: { reserve_in_usd: "900000", volume_usd: { h24: "250000" } }, relationships: { base_token: { data: { id: "solana_REAL" } }, quote_token: { data: { id: "solana_SOL" } } } },
       { attributes: { reserve_in_usd: "5000000" }, relationships: { base_token: { data: { id: "solana_BONK2" } }, quote_token: { data: { id: "solana_SOL" } } } },
     ],
     included: [
       { id: "solana_FAKE", attributes: { address: "FAKE", symbol: "BONK", name: "Bonk" } },
-      { id: "solana_REAL", attributes: { address: "REAL", symbol: "Bonk", name: "Bonk" } },
+      { id: "solana_REAL", attributes: { address: "REAL", symbol: "Bonk", name: "Bonk", coingecko_coin_id: "bonk" } },
       { id: "solana_BONK2", attributes: { address: "BONK2", symbol: "BONK2.0", name: "Bonk 2.0" } },
       { id: "solana_SOL", attributes: { address: "SOL", symbol: "SOL", name: "Wrapped SOL" } },
     ],
