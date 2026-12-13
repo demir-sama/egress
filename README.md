@@ -56,7 +56,7 @@ cp .env.example .env   # add COINGECKO_API_KEY (Analyst key) and CG_DEMO_KEY (fr
 npm install
 npm run dev            # http://localhost:3000, or /?demo=1 for the demo wallet
 ```
-With no key or if the API fails, the demo wallet falls back to a **recorded snapshot** of real API responses (`data/seed.json`, captured 13 Dec 2026), labelled in the UI. Nothing in it is hand-edited.
+With no key or if the API fails, the demo wallet falls back to a **recorded snapshot** of real API responses (`data/seed.json`, captured 13 Dec 2026), labelled in the UI. Nothing in it is hand-edited. The demo wallet is a public Solana wallet (9rSG…AwF, a regular system-owned account with 8 holdings); re-record the sample with `node scripts/record-seed.mjs <wallet>` followed by `node scripts/record-crowd.mjs`.
 
 ## Product features
 - **The reveal**: the page opens on one large line for the holding with the biggest real gap, "Looks like $X. You'd get about $Y.", labelled **Live quote**, **Estimate** or **Sample** with the time. A gap is real when selling costs at least $1 and at least 2% of the value (the app's own thresholds); the largest dollar gap wins, and a jammed token with $0 sellable counts. If no holding has a real gap it says so. Nothing is invented: both numbers are the holding's own value and its sell-today value from the wallet total. Unknown doors are never picked.

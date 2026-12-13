@@ -113,6 +113,14 @@ test("snapshot fallback: the recorded sample gives a reveal labelled sample, wit
   for (const h of d.holdings) { const g = holdingGap(h); if (g && g.gap >= REVEAL.minGapUsd && g.share >= REVEAL.minGapShare) assert.ok(g.gap <= r.gap + 1e-12); }
 });
 
+test("recorded sample: the demo wallet's biggest gap is a real quoted jam worth thousands", () => {
+  const r = buildReveal(sampleWallet());
+  assert.equal(r.status, "gap");
+  assert.equal(r.holding.verdict, "stuck");
+  assert.ok(r.gap > 1000, "gap " + r.gap);
+  assert.ok(r.get > 0 && r.get < r.value, "a jam that still pays something is shown as such");
+});
+
 test("fallback helper: live wins, errors and timeouts fall back to the sample", async () => {
   const ok = await liveOrSample(async () => "live", () => "sample", 200);
   assert.deepEqual(ok, { ok: true, value: "live" });

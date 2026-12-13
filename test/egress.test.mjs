@@ -98,6 +98,6 @@ test("recorded demo snapshot analyses into all three verdicts", () => {
   const seed = JSON.parse(readFileSync(new URL("../data/seed.json", import.meta.url), "utf8"));
   const w = analyzeWallet(seed.balances, seed.tokens, Date.parse(seed.capturedAt));
   assert.ok(w.holdings.length >= 5);
-  assert.ok(w.counts.walk > 0 && w.counts.stuck > 0);
-  assert.ok(w.holdings.some((h) => h.flags.some((f) => f.code === "impostor")));
+  assert.ok(w.counts.walk > 0 && w.counts.squeeze > 0 && w.counts.stuck > 0);
+  assert.equal(w.counts.unknown, 0);
 });
