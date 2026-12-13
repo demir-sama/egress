@@ -11,7 +11,7 @@ Egress is an exit check for Solana wallets. Paste an address, connect a wallet, 
 
 Built for Long Tail, the CoinGecko API x Superteam hackathon on Solana (Consumer Apps track). New project, built from 1 December (first commit 13 Dec 2026; see Build log).
 
-![Egress landing: three door states explained above the fold](docs/screenshot-landing.svg)
+![Egress landing: three door states explained above the fold](docs/screenshot-landing.png)
 
 ## Problem
 Wallets show what a token is *worth*, not whether you can *sell* it. Long-tail tokens, thin pools and lookalike tickers ("USDT" that isn't USDT) trap people who are new to crypto.
@@ -110,9 +110,11 @@ Set `CG_DEMO_KEY` (free Demo key) and `COINGECKO_API_KEY` (Analyst key). The sch
 ## Screens
 | Demo wallet: summary first, every token is a door | Token check before buying (JUP, $2,000): estimate vs live quote, Crowd check dance floor |
 |---|---|
-| ![Demo wallet results](docs/screenshot-demo.svg) | ![Evidence panel](docs/screenshot-evidence.svg) |
+| ![Demo wallet results](docs/screenshot-demo.png) | ![Evidence panel](docs/screenshot-evidence.png) |
 
-Mobile (390 px): [docs/screenshot-mobile.svg](docs/screenshot-mobile.svg). Screens are captured from the running app with live CoinGecko data.
+![Token check before buying (JUP, $2,000): estimate vs live quote, Crowd check](docs/screenshot-token-check.png)
+
+Mobile (390 px): ![Mobile view (390 px)](docs/screenshot-mobile.png). Screens are captured from the running app with live CoinGecko data.
 
 ## Architecture
 ```mermaid
