@@ -4,6 +4,27 @@
 
 **Demo video (2:28): https://youtu.be/WOcXNv92Wbc**
 
+**Blink (Solana Action): https://egress-exit.vercel.app/api/actions/exit-check** (site URL mapped in [/actions.json](https://egress-exit.vercel.app/actions.json): https://egress-exit.vercel.app/check)
+
+## Run it in 2 minutes
+```bash
+git clone https://github.com/demir-sama/egress && cd egress
+cp .env.example .env.local   # optional: add CG_DEMO_KEY (free CoinGecko Demo key). With no key the demo wallet runs on the recorded sample
+npm install
+npm run dev                  # open http://localhost:3000 and press "See a trapped token"
+npm test                     # 78 unit tests, no network
+npm i --no-save playwright && npx playwright install chromium
+BASE_URL=http://localhost:3000 npm run test:e2e   # browser smoke test: reveal, Why?, token check, 390 px, Blink
+```
+
+## What's new (13 Dec, after the first submission)
+- **Solana Action and Blink.** "Egress exit check" runs inside any Blink client: check the wallet you're connected with, any wallet or **.sol name**, or a token before you buy. Every button is read-only: the Action answers with text (type `post`), never a transaction, so nobody is asked to sign.
+- **.sol names** work in the wallet box too (looked up with Solana Name Service, and the address is shown next to the name).
+- **"Is this door getting narrower?"** Two weeks of the main pool's daily trading from CoinGecko's onchain OHLCV, in every Why? panel, with a small bar chart.
+- **Plain words in Why?**: "Many traders / Few traders / Almost no trading" instead of nicknames, stats that stack cleanly on a phone, and a "What does this mean?" note on the big reveal.
+- **A reason to come back**: after the doors, one strip to watch the wallet (Egress shows which doors moved since your last check), copy the link or share the card.
+- **"Was this useful? Yes / No"**: counts only (answer, where, time), stored in Postgres (Neon). No IP, wallet or cookie.
+
 Egress is a sell check for Solana wallets. Press **See a trapped token** to open a real public wallet, or paste your own address. Every token becomes a door, and the page opens on one number: the holding with the biggest real gap, as *"Looks like $X. You'd get about $Y."*
 
 - **Open · easy to sell**: you could sell the whole position for under 2% price impact (live Jupiter quote when available, else an estimate), and nothing locks the door.
@@ -29,16 +50,17 @@ All data is server-side from the CoinGecko API. Endpoints below work on the free
 - `GET /onchain/networks/solana/pools/{pool}/trades?token={mint}`: **Crowd check**. The newest trades (up to 300, last 24 h) on the token's main pool (the listed pool with the most 24 h volume; reported reserve is not used because spoof pools report billions). Counted in code: trades vs unique wallets, top-5 wallets' share of volume, wallets that both bought and sold, and a dance floor of one dot per wallet sized by volume (each links to Solscan).
 - `GET /onchain/networks/solana/tokens/{address}`: price, decimals and total reserve for the **token check before buying**.
 - `GET /onchain/networks/solana/tokens/{address}/trades`: recent trades, used to compare your position with the largest and typical recent sell.
+- `GET /onchain/networks/solana/pools/{pool}/ohlcv/day?limit=15&token={mint}`: **"Is this door getting narrower?"** The main pool's daily volume and price for the last two weeks. Egress drops today's unfinished day and compares the average daily volume of the last 7 full days with the 7 before (`lib/trend.js`, unit-tested). Works on the free Demo plan, cached like every other call.
 Exit cost is an estimate: selling value V into a token side of T = reserve/2 costs about V / (T + V) (constant-product approximation over total liquidity). Data is attributed in the app, on the share card and here as "Data by CoinGecko API", alongside "Data provided by CoinGecko" and "On-chain data provided by GeckoTerminal". Jupiter quotes are labelled separately ("Sell quotes by Jupiter", "Live quote (Jupiter → USDC)").
 
 ### Crowd check thresholds (`CROWD` in lib/egress.js, shown on screen)
 | Verdict | Rule (main pool, last 24 h) |
 |---|---|
-| Empty Room | under 10 trades, or under 5 wallets |
-| Private Party | under 25 wallets, or the top 5 wallets made 70%+ of volume |
-| Packed | everything else |
+| Almost no trading | under 10 trades, or under 5 wallets |
+| Few traders | under 25 wallets, or the 5 busiest wallets made 70%+ of volume |
+| Many traders | everything else |
 
-An Empty Room or Private Party adds an amber flag that can narrow an open door, never jam it; for deep, listed assets (over $5M liquidity and listed or GT-verified) it is an info note only. A small crowd is not proof of anything; the UI says "wallets", never "people", and makes no wash-trading claim.
+"Almost no trading" or "Few traders" adds an amber flag that can narrow an open door, never jam it; for deep, listed assets (over $5M liquidity and listed or GT-verified) it is an info note only. A small crowd is not proof of anything; the UI says "wallets", never "people", and makes no wash-trading claim.
 
 ### Live quote check (Jupiter, read-only)
 For the 10 largest holdings the server asks Jupiter's keyless quote API (`GET https://api.jup.ag/swap/v1/quote`, input = the token, output = USDC, `restrictIntermediateTokens=true`) what selling the whole balance would return. The quote's shortfall against CoinGecko's value becomes the door's cost, so the verdict uses the quote when one exists; other doors say **Estimate only**. A Jupiter "no route" jams the door. Egress never builds or signs a transaction. Keyless access is limited to about 0.5 requests/second per IP; an optional free-tier `JUPITER_API_KEY` raises that. CoinGecko stays the core data source (holdings, prices, liquidity, locks, pools, trades).
@@ -51,6 +73,8 @@ For the 10 largest holdings the server asks Jupiter's keyless quote API (`GET ht
 - Live sell quotes from Jupiter, Solana's swap aggregator, to USDC (read-only).
 - Solscan links for every wallet on the crowd dance floor.
 - Wallet connect: Phantom, Solflare or Backpack (injected Solana provider) to read your public key. Egress never asks you to sign.
+- **Solana Action / Blink** (`/api/actions/exit-check`, `/actions.json`): GET returns the Action (icon, title, description, inputs for the connected wallet, a wallet or .sol name, or a token + amount); POST runs the same engine and answers with a `post` response whose next action is shown inline, plus an `external-link` to the full check. CORS and `X-Action-Version` / `X-Blockchain-Ids` headers per the spec. "Check my connected wallet" uses only the `account` public key the Blink client sends. No transaction is ever built.
+- **.sol names** resolved through Solana Name Service (SNS SDK proxy) in the wallet box and the Blink.
 
 ## Run it
 ```bash
@@ -160,7 +184,7 @@ flowchart LR
 | Presentation | `app/page.js`, `components/` | Rendering only; no business rules in the UI. |
 
 ### Why it is built this way
-- **Engine as pure functions** so every verdict is unit-tested without the network (`npm test`, 72 tests, including the reveal (biggest real gap, no-gap case, Live quote / Estimate / Sample label) and the snapshot fallback, and including a check that the "sellable at up to 2%" figure really costs 2% under the same model, and that the recorded demo produces all three verdicts and an impostor).
+- **Engine as pure functions** so every verdict is unit-tested without the network (`npm test`, 78 tests, including the reveal (biggest real gap, no-gap case, Live quote / Estimate / Sample label) and the snapshot fallback, and including a check that the "sellable at up to 2%" figure really costs 2% under the same model, and that the recorded demo produces all three verdicts and an impostor).
 - **Credit budget** (Analyst path): one wallet check costs 1 balances call plus 2 calls (info + pools) for each of the 12 largest tokens. Smaller holdings are judged on liquidity alone and labelled as such, which keeps a 100-token whale under ~25 calls. Recent trades are fetched only when a user opens a door.
 - **Caching**: identical calls are served from memory within 60 s while the Analyst plan is primary, and for 5 to 30 minutes per endpoint while the free Demo plan is primary (see the plan table above). Concurrent identical calls share one request, and concurrent identical calls share one request, so a shared link going round doesn't multiply API usage. Live responses are also cached by Vercel's CDN: the demo wallet for 30 min, other wallets for 5 min, token checks and recent sells for 10 min. Non-live responses (snapshot, errors) are `private`.
 - **Rate limits**: our own 30 requests/min per IP protects the key; on a CoinGecko 429 the client waits 1.2 s and retries once, then the UI says so plainly instead of showing a blank screen. The demo wallet always renders, falling back to the recorded snapshot.
@@ -169,7 +193,7 @@ flowchart LR
 
 ## Tests
 ```bash
-npm test   # 72 tests: exit math, verdict thresholds, quotes, Unknown, crowd math and thresholds, reveal and labels, snapshot fallback, plan switching, cooldowns, cache
+npm test   # 78 tests: Action metadata and read-only buttons, OHLCV trend maths, .sol names, exit math, verdict thresholds, quotes, Unknown, crowd math and thresholds, reveal and labels, snapshot fallback, plan switching, cooldowns, cache
 ```
 
 ## Build log (from 1 December, real git history)
@@ -204,6 +228,7 @@ Taken from `git log` on `main`; times are commit times in WAT. Every commit in t
 | 03:19 | cadb1a1 | Fix Connect wallet: provider order, already-connected wallets, honest errors, mobile deep links into Phantom/Solflare; read-only, with unit tests |
 | 03:30 | 182f695 | Restyle for clarity: dark wall, exit-sign green / amber / red with text labels, one font, big headline, one main button with the wallet input under it, token check behind a quiet toggle, simpler door cards. CSS and markup only |
 | 14:40 | 00f0403 | README: add demo video link |
+| 15:30 | 866f1f3 | Solana Action + Blink (read-only), .sol names, CoinGecko OHLCV trend in Why?, plain-language Why?, reveal help; 78 tests |
 
 ## Credits
 Built by Demir ([demir-sama](https://github.com/demir-sama)). MIT licence. Not financial advice.

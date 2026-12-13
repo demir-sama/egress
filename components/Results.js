@@ -35,6 +35,40 @@ function Changes({ diff, watched }) {
   );
 }
 
+/** Why come back: one plain strip after the doors. Reuses Watch, Copy link and the Blink link. */
+function ComeBack({ d, isDemo, watched, copied, onCopy }) {
+  return (
+    <section className="comeback" aria-labelledby="cb-h">
+      <h3 id="cb-h">Prices and buyers change every day</h3>
+      <p>Check again before you sell. Watch this wallet and Egress shows which doors moved since your last check. Or share the check: the link opens this same result.</p>
+      <p className="cb-actions">
+        <button className={"btn " + (watched ? "outline" : "primary") + " sm"} aria-pressed={watched} onClick={() => toggleWatch(d.wallet)}>{watched ? "Watching this wallet" : "Watch this wallet"}</button>
+        <button className="btn outline sm" onClick={onCopy}>{copied ? "Link copied" : "Copy link to this check"}</button>
+        <a className="btn ghost sm" href={"/api/card?" + (isDemo ? "demo=1" : "address=" + d.wallet)} target="_blank" rel="noreferrer">Share card</a>
+      </p>
+      <Useful where={isDemo ? "demo" : "wallet"} />
+    </section>
+  );
+}
+
+/** "Was this useful?" Counts only: the server stores yes/no and where, nothing about you. */
+export function Useful({ where }) {
+  const [sent, setSent] = useState(null);
+  useEffect(() => { try { setSent(localStorage.getItem("egress:useful:" + where)); } catch {} }, [where]);
+  async function send(answer) {
+    setSent(answer);
+    try { localStorage.setItem("egress:useful:" + where, answer); } catch {}
+    fetch("/api/feedback", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ answer, where }) }).catch(() => {});
+  }
+  if (sent) return <p className="useful" role="status">Thanks. Your answer was counted (no personal data).</p>;
+  return (
+    <p className="useful"><span id={"u-" + where}>Was this useful?</span>{" "}
+      <button className="btn ghost sm" aria-describedby={"u-" + where} onClick={() => send("yes")}>Yes</button>{" "}
+      <button className="btn ghost sm" aria-describedby={"u-" + where} onClick={() => send("no")}>No</button>
+    </p>
+  );
+}
+
 export function Results({ d, openSym, isDemo, onDemo, diff, refreshing }) {
   const [copied, setCopied] = useState(false);
   const [watched, setWatched] = useState(false);
@@ -86,6 +120,7 @@ export function Results({ d, openSym, isDemo, onDemo, diff, refreshing }) {
           ))}
         </div>
       )}
+      {!empty && <ComeBack d={d} isDemo={isDemo} watched={watched} copied={copied} onCopy={() => { navigator.clipboard?.writeText(window.location.href); setCopied(true); setTimeout(() => setCopied(false), 1600); }} />}
       {d.uncheckedLocks > 0 && <p className="mini-note">Safety checks (freeze, mint, holders) cover the {d.lockLimit || 12} largest tokens. {d.uncheckedLocks} smaller holding{d.uncheckedLocks > 1 ? "s were" : " was"} judged on liquidity only.</p>}
       <footer className="attrib">
         <span>Data provided by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">CoinGecko</a></span>

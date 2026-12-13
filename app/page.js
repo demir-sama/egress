@@ -2,7 +2,7 @@
 /** Page orchestrator: input, wallet connect, request state. Presentation lives in /components. */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Door, HoldingCard } from "../components/HoldingCard";
-import { Results, Skeleton } from "../components/Results";
+import { Results, Skeleton, Useful } from "../components/Results";
 import { short, usd, PLAIN } from "../components/format";
 import { SiteHeader, SiteFooter } from "../components/SiteChrome";
 import { Watchlist } from "../components/Watchlist";
@@ -77,6 +77,7 @@ function TokenCheck() {
         <div className="tc-result">
           <p className="tc-title">If you bought {usd(st.data.usd)} of {st.data.holding.symbol}:</p>
           <HoldingCard h={st.data.holding} i={0} />
+          <Useful where="token" />
         </div>
       ) : <p className="status err" role="alert">CoinGecko has no price for this token, so Egress can't tell if you could sell it.</p>)}
     </div>
