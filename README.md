@@ -14,7 +14,7 @@ git clone https://github.com/demir-sama/egress && cd egress
 cp .env.example .env.local   # optional: add CG_DEMO_KEY (free CoinGecko Demo key). With no key the demo wallet runs on the recorded sample
 npm install
 npm run dev                  # open http://localhost:3000, type BONK and $500, press "Check the exit" (or open /check/demo?amount=2000)
-npm test                     # 88 unit tests, no network
+npm test                     # 116 unit tests, no network
 npm i --no-save playwright && npx playwright install chromium
 BASE_URL=http://localhost:3000 npm run test:e2e   # browser smoke test: check before you buy, share link, demo token, reveal, Why?, 390 px, Blink
 ```
@@ -39,9 +39,9 @@ BASE_URL=http://localhost:3000 npm run test:e2e   # browser smoke test: check be
 
 Egress is a sell check for Solana wallets. Press **See a trapped token** to open a real public wallet, or paste your own address. Every token becomes a door, and the page opens on one number: the holding with the biggest real gap, as *"Looks like $X. You'd get about $Y."*
 
-- **Open · easy to sell**: you could sell the whole position for under 2% price impact (live Jupiter quote when available, else an estimate), and nothing locks the door.
+- **Open · easy to sell**: selling the whole position costs under 2% (the **execution shortfall** of a live Jupiter quote when there is one, else the **estimated pool impact**), and nothing locks the door.
 - **Narrow · sell in pieces**: you'd have to leave in pieces, or there is a warning worth reading (including a thin crowd).
-- **Jammed · can't sell**: selling would cost over 10%, liquidity is under $1,000, the token is an impostor of a well-known ticker, it is flagged as a honeypot, or the issuer can freeze it.
+- **Jammed · can't sell**: selling would cost over 10% (same measure as above), liquidity is under $1,000, the token is an impostor of a well-known ticker, it is flagged as a honeypot, or the issuer can freeze it.
 - **Unknown**: CoinGecko has no liquidity figure and no live quote came back. Missing data is never shown as Open.
 
 Built for Long Tail, the CoinGecko API x Superteam hackathon on Solana (Consumer Apps track). New project, built from 1 December (first commit 13 Dec 2026; see Build log).
@@ -64,7 +64,7 @@ All data is server-side from the CoinGecko API. Endpoints below work on the free
 - `GET /onchain/networks/solana/tokens/{address}`: price, decimals and total reserve for **Check before you buy**.
 - `GET /onchain/networks/solana/tokens/{address}/trades`: recent trades, used to compare your position with the largest and typical recent sell.
 - `GET /onchain/networks/solana/pools/{pool}/ohlcv/day?limit=15&token={mint}`: **"Is this door getting narrower?"** The main pool's daily volume and price for the last two weeks. Egress drops today's unfinished day and compares the average daily volume of the last 7 full days with the 7 before (`lib/trend.js`, unit-tested). Works on the free Demo plan, cached like every other call.
-Exit cost is an estimate: selling value V into a token side of T = reserve/2 costs about V / (T + V) (constant-product approximation over total liquidity). Data is attributed in the app, on the share card and here as "Data by CoinGecko API", alongside "Data provided by CoinGecko" and "On-chain data provided by GeckoTerminal". Jupiter quotes are labelled separately ("Sell quotes by Jupiter", "Live quote (Jupiter → USDC)").
+**Estimated pool impact** (used only when there is no live quote): selling value V into a token side of T = reserve/2 costs about V / (T + V) (constant-product approximation over total liquidity). Data is attributed in the app, on the share card and here as "Data by CoinGecko API", alongside "Data provided by CoinGecko" and "On-chain data provided by GeckoTerminal". Jupiter quotes are labelled separately ("Sell quotes by Jupiter", "Live quote (Jupiter → USDC)").
 
 ### Crowd check thresholds (`CROWD` in lib/egress.js, shown on screen)
 | Verdict | Rule (main pool, last 24 h) |
@@ -76,10 +76,22 @@ Exit cost is an estimate: selling value V into a token side of T = reserve/2 cos
 "Almost no trading" or "Few traders" adds an amber flag that can narrow an open door, never jam it; for deep, listed assets (over $5M liquidity and listed or GT-verified) it is an info note only. A small crowd is not proof of anything; the UI says "wallets", never "people", and makes no wash-trading claim.
 
 ### Live quote check (Jupiter, read-only)
-For the 10 largest holdings the server asks Jupiter's keyless quote API (`GET https://api.jup.ag/swap/v1/quote`, input = the token, output = USDC, `restrictIntermediateTokens=true`) what selling the whole balance would return. The quote's shortfall against CoinGecko's value becomes the door's cost, so the verdict uses the quote when one exists; other doors say **Estimate only**. A Jupiter "no route" jams the door. Egress never builds or signs a transaction. Keyless access is limited to about 0.5 requests/second per IP; an optional free-tier `JUPITER_API_KEY` raises that. CoinGecko stays the core data source (holdings, prices, liquidity, locks, pools, trades).
+For the 10 largest holdings the server asks Jupiter's keyless quote API (`GET https://api.jup.ag/swap/v1/quote`, input = the token, output = USDC, `restrictIntermediateTokens=true`) what selling the whole balance would return. The door's cost is then the **execution shortfall**: CoinGecko price × balance minus the quote's USDC proceeds, in $ and %. Jupiter's own `priceImpactPct` is shown beside it as **Jupiter price impact**, exactly as reported, and is never used for the verdict. Doors without a quote say **Estimate only** and use the **estimated pool impact**. A Jupiter "no route" jams the door. Egress never builds or signs a transaction. Keyless access is limited to about 0.5 requests/second per IP; an optional free-tier `JUPITER_API_KEY` raises that. CoinGecko stays the core data source (holdings, prices, liquidity, locks, pools, trades).
 
-### Summary math
-"$X on paper" is CoinGecko's value of every holding over $1. "About $Y if you sell today" adds the live quote where there is one, else the estimated proceeds for open and narrow doors; jammed doors without a quote and unknown doors count as $0.
+### Three measurements, kept apart
+| Name | Definition | Drives the verdict? |
+|---|---|---|
+| **Execution shortfall** | Reference value (**CoinGecko price × balance**, or × amount in the sell simulator) minus a live Jupiter quote's USDC proceeds, in $ and % | **Yes, whenever a live quote exists.** It is what the sale pays against what the wallet shows. |
+| **Jupiter price impact** | `priceImpactPct` exactly as Jupiter reports it for that swap (a fraction, capped at 1 = 100%) | **No.** Shown next to the shortfall for comparison. Jupiter measures it against its own reference price, which can differ from CoinGecko's. |
+| **Estimated pool impact** | Constant-product model V ÷ (T + V), T = half the total pool liquidity | **Only when no live quote exists.** |
+
+Red flags (no route, impostor, honeypot, freeze on an unlisted token, under $1,000 liquidity) override all three. `measuresOf()` in `lib/egress.js` returns them as separate fields, and tests keep them apart.
+
+### Exit Gap (summary math)
+Exit Gap = shown value (CoinGecko price × balance, every holding over $1) − estimated recoverable value. Recoverable counts a live quote's proceeds, else the estimate for Open and Narrow doors; Jammed doors without a quote, blocked doors and Unknown doors count $0 (`lib/recoverable.js`). The gap splits exactly into execution shortfall + estimated pool impact + no way out + can't verify.
+
+### Sell simulator
+`GET /api/ladder?token=&custom=` prices $100, $500, $1k, $5k, $10k and a custom amount with read-only Jupiter sell quotes (two at a time, 60 s cache, no more quotes after a 429). Each size shows its execution shortfall and Jupiter price impact, or the estimated pool impact when no quote came back, with a recovery-vs-size chart. Pool-drop scenarios and an entry price are labelled hypothetical.
 
 ## How Solana is used
 - Solana onchain data: SPL token balances, pools on Solana DEXes, token mint and freeze authorities.
@@ -207,7 +219,7 @@ flowchart LR
 - **Credit budget** (Analyst path): one wallet check costs 1 balances call plus 2 calls (info + pools) for each of the 12 largest tokens. Smaller holdings are judged on liquidity alone and labelled as such, which keeps a 100-token whale under ~25 calls. Recent trades are fetched only when a user opens a door.
 - **Caching**: identical calls are served from memory within 60 s while the Analyst plan is primary, and for 5 to 30 minutes per endpoint while the free Demo plan is primary (see the plan table above). Concurrent identical calls share one request, and concurrent identical calls share one request, so a shared link going round doesn't multiply API usage. Live responses are also cached by Vercel's CDN: the demo wallet for 30 min, other wallets for 5 min, token checks and recent sells for 10 min. Non-live responses (snapshot, errors) are `private`.
 - **Rate limits**: our own 30 requests/min per IP protects the key; on a CoinGecko 429 the client waits 1.2 s and retries once, then the UI says so plainly instead of showing a blank screen. The demo wallet always renders, falling back to the recorded snapshot.
-- **Thresholds** (`THRESHOLDS` in the engine): open under 2% impact, jammed over 10% or under $1,000 liquidity. Freeze/mint authority and holder concentration are shown as info, not blockers, for established assets (≥ $5M liquidity and verified or listed on CoinGecko) so real USDC is not called stuck.
+- **Thresholds** (`THRESHOLDS` in the engine): open under 2%, jammed over 10% (execution shortfall with a quote, estimated pool impact without) or under $1,000 liquidity. Freeze/mint authority and holder concentration are shown as info, not blockers, for established assets (≥ $5M liquidity and verified or listed on CoinGecko) so real USDC is not called stuck.
 - **Secrets**: the keys live only in a Vercel environment variable and `.env` (gitignored); `.env.example` ships empty.
 
 ## Tests

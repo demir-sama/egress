@@ -81,21 +81,21 @@ export function Ladder({ token, custom, auto = true, what = "your amount" }) {
       <h3 className="ladder-h" id={"ld-" + d.mint.slice(0, 6)}>What you'd get back at each size</h3>
       <p className="ladder-sum">{d.summary.line}{d.summary.easyUpTo ? " Up to " + usd(d.summary.easyUpTo) + " sells for under a 2% loss." : d.rows.some((r) => r.efficiency != null) ? " Even $100 loses 2% or more." : ""}</p>
       <Chart d={d} />
-      <p className="lc-key"><span><i className="k-dot" />Live quote</span><span><i className="k-dot hollow" />Estimate</span><span><i className="k-x">×</i>No route</span>{d.scenarios.length > 0 && <span><i className="k-scn" />Hypothetical: less money in its pools</span>}</p>
+      <p className="lc-key"><span><i className="k-dot" />Live quote (execution shortfall)</span><span><i className="k-dot hollow" />Estimate (estimated pool impact)</span><span><i className="k-x">×</i>No route</span>{d.scenarios.length > 0 && <span><i className="k-scn" />Hypothetical: less money in its pools</span>}</p>
       <table className="ladder-t">
         <caption className="sr-only">Sell simulator for {d.symbol}</caption>
-        <thead><tr><th scope="col">Sell</th><th scope="col">You'd get</th><th scope="col">Lost</th><th scope="col">Source</th></tr></thead>
+        <thead><tr><th scope="col">Sell</th><th scope="col">You'd get</th><th scope="col">Cost of the sale</th><th scope="col">Source</th></tr></thead>
         <tbody>
           {d.rows.map((r) => { const l = label(r, d, now); return (
             <tr key={r.usd} className={r.usd === d.custom ? "is-custom" : ""}>
               <th scope="row" className="num">{usd(r.usd)}{r.usd === d.custom ? <span className="dd-sub">{custom && Math.abs(d.custom - Math.round(custom * 100) / 100) < 0.005 ? what : "your amount"}</span> : null}</th>
               <td className="num">{r.receive == null ? "Unknown" : "about " + usd(Math.round(r.receive * 100) / 100)}{r.notes?.length ? <sup>*</sup> : null}</td>
-              <td className="num">{r.loss == null ? "Unknown" : pct(Math.max(0, r.loss))}</td>
+              <td className="num">{r.executionShortfall ? <>Execution shortfall {r.executionShortfall.pct >= 0 ? pct(r.executionShortfall.pct) : "−" + pct(-r.executionShortfall.pct)}{r.jupiterPriceImpact != null && <span className="dd-sub">Jupiter price impact {pct(r.jupiterPriceImpact)}</span>}</> : r.basis === "estimate" ? <>Estimated pool impact {pct(r.estimatedPoolImpact)}</> : r.basis === "noroute" ? "No route" : "Unknown"}</td>
               <td><span className={"chip chip-sm chip-" + l.key}>{l.text}</span></td>
             </tr>); })}
         </tbody>
       </table>
-      {anyCap && <p className="mini-note">* Jupiter reported 100% price impact for this size. Jupiter caps that figure, and it often appears when its own reference price for a thin token is far from CoinGecko's. Egress ignores the reported figure and uses what the quote actually pays in USDC.</p>}
+      {anyCap && <p className="mini-note">* Jupiter reported 100% price impact for this size. Jupiter caps that figure, and it often appears when its own reference price for a thin token is far from CoinGecko's. Egress shows the Jupiter price impact as reported, but measures the cost as the execution shortfall: what the quote actually pays in USDC against CoinGecko's price.</p>}
       {anyReal && <p className="mini-note">* Jupiter reported 100% price impact here, and its quote pays under 10% of the value shown. Jupiter caps the figure at 100%, but in this case it is close to the truth: a sale this size returns almost nothing. Egress shows what the quote actually pays.</p>}
       {anyAbove && <p className="mini-note">* The quote pays more than CoinGecko's price, which means the two prices disagree right now. Egress counts no more than the price shown.</p>}
       {d.rateLimited && <p className="mini-note">Jupiter's free quote service asked us to slow down, so some sizes use an estimate from pool size instead.</p>}
@@ -118,7 +118,7 @@ export function Ladder({ token, custom, auto = true, what = "your amount" }) {
           </>
         ) : <p>Enter your own amount above to compare it with a price you paid.</p>}
       </details>
-      <p className="mini-note">Read-only quotes from Jupiter for selling into USDC, asked two at a time and kept for 60 seconds. Price and pool size by CoinGecko (Data by CoinGecko API). Not a guaranteed price.</p>
+      <p className="mini-note">Execution shortfall = CoinGecko price × amount minus the quote's USDC proceeds. Jupiter price impact is Jupiter's own figure for the swap, shown for comparison. Estimated pool impact is the pool-size model, used only when no quote came back. Read-only quotes from Jupiter for selling into USDC, asked two at a time and kept for 60 seconds. Price and pool size by CoinGecko (Data by CoinGecko API). Not a guaranteed price.</p>
     </section>
   );
 }

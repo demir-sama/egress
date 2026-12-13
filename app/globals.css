@@ -376,3 +376,4 @@ dl{margin:0;display:grid;gap:10px}dl div{display:flex;justify-content:space-betw
 .ladder-what p{margin:var(--s1) 0}
 @media (max-width:520px){.ladder-t{font-size:14px}.lc-ax{font-size:14px}}
 
+.seg-pool{background:color-mix(in oklch,var(--narrow) 55%,var(--surface-2))}

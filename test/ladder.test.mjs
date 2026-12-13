@@ -13,7 +13,7 @@ test("sizes: fixed rungs plus a custom amount, sorted and deduplicated", () => {
 test("a live quote prices the size; recovery = quote / value", () => {
   const r = rungRow(1000, { ok: true, outUsd: 990, priceImpactPct: 0.004, at: "t" }, 1e6, true);
   assert.equal(r.basis, "quote"); assert.equal(r.receive, 990); assert.equal(r.efficiency, 0.99);
-  assert.ok(Math.abs(r.loss - 0.01) < 1e-12); assert.deepEqual(r.notes, []);
+  assert.ok(Math.abs(r.executionShortfall.pct - 0.01) < 1e-12); assert.equal(r.measure, "executionShortfall"); assert.deepEqual(r.notes, []);
   assert.ok(r.model && r.model.loss > 0);
 });
 
@@ -42,7 +42,7 @@ test("missing quote falls back to a labelled estimate; no route is zero; no data
 
 test("known example: $100 into a $20,000 pool side (reserve $40,000) loses 100/(20000+100)", () => {
   const r = rungRow(100, null, 40000, true);
-  assert.ok(Math.abs(r.loss - 100 / 20100) < 1e-12);
+  assert.ok(Math.abs(r.estimatedPoolImpact - 100 / 20100) < 1e-12); assert.equal(r.executionShortfall, null); assert.equal(r.measure, "estimatedPoolImpact");
 });
 
 test("hypothetical scenarios only lower recovery, and only exist with a liquidity figure", () => {

@@ -4,11 +4,11 @@ export const metadata = { title: "Method and FAQ", description: "How Egress deci
 const FAQ = [
   [
     "What does each door mean?",
-    "Open (easy to sell): you could sell the whole position for under 2% estimated price impact and nothing locks the door. Narrow (sell in pieces): selling all at once would cost 2 to 10%, or there is a warning such as mint authority, concentrated holders or a very new pool. Jammed (can't sell): over 10% impact, under $1,000 of liquidity, an impostor ticker, a honeypot flag, or an issuer that can freeze an unlisted token."
+    "Open (easy to sell): selling the whole position costs under 2% (the execution shortfall when Jupiter quotes it, else the estimated pool impact) and nothing locks the door. Narrow (sell in pieces): that cost is 2 to 10%, or there is a warning such as mint authority, concentrated holders or a very new pool. Jammed (can't sell): over 10%, under $1,000 of liquidity, an impostor ticker, a honeypot flag, or an issuer that can freeze an unlisted token."
   ],
   [
-    "How is price impact estimated?",
-    "Selling value V into a pool side of T, where T is half the token's total liquidity in USD across pools, costs about V ÷ (T + V). This is the constant-product approximation. Real trades routed through aggregators or stable-swap pools can do better, so treat it as a cautious estimate."
+    "How is estimated pool impact worked out?",
+    "Used only when there is no live Jupiter quote. Selling value V into a pool side of T, where T is half the token's total liquidity in USD across pools, costs about V ÷ (T + V). This is the constant-product approximation. Real trades routed through aggregators or stable-swap pools can do better, so treat it as a cautious estimate."
   ],
   [
     "Why is a stablecoin sometimes 'narrow'?",
@@ -41,6 +41,15 @@ export default function Methodology() {
   return (
     <ProsePage title="Method and FAQ" lede="Every verdict comes from public data and a small set of rules you can read here and in the source.">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
+      <h2 id="measures">Three measurements, kept apart</h2>
+      <table className="t">
+        <thead><tr><th>Name</th><th>What it is</th><th>Used for</th></tr></thead>
+        <tbody>
+          <tr><td><b>Execution shortfall</b></td><td>Reference value minus a live Jupiter quote's USDC proceeds, in $ and %. The reference is <b>CoinGecko price × balance</b> (the value a wallet app shows), or CoinGecko price × amount in the sell simulator.</td><td><b>Drives the verdict whenever a live quote exists</b>, and is the quoted part of the Exit Gap. It is what the sale actually pays against what the wallet shows, which is the question Egress answers.</td></tr>
+          <tr><td><b>Jupiter price impact</b></td><td>The <code>priceImpactPct</code> field exactly as Jupiter reports it for that swap (Jupiter gives a fraction; 1 means 100%, and Jupiter caps it there).</td><td>Shown next to the execution shortfall for comparison. <b>Never used for a verdict or a total</b>: Jupiter measures it against its own reference price, which can differ from CoinGecko's and leaves out the gap between the two prices.</td></tr>
+          <tr><td><b>Estimated pool impact</b></td><td>The constant-product model V ÷ (T + V), with T = half the token's total pool liquidity.</td><td><b>Drives the verdict only when no live quote exists</b>, and is the estimated part of the Exit Gap. Red flags (no route, impostor, honeypot, freeze on an unlisted token, under $1,000 liquidity) override both.</td></tr>
+        </tbody>
+      </table>
       <h2 id="exit-gap">Exit Gap and recoverable value</h2>
       <p>Exit Gap = the value wallets show (CoinGecko price × balance) − the estimated recoverable value. One rule decides what each token adds to the recoverable total, everywhere in Egress:</p>
       <ol>
@@ -49,7 +58,7 @@ export default function Methodology() {
         <li><b>No way out ($0):</b> no sell route, an impostor ticker, a honeypot flag, or a freeze authority on an unlisted token.</li>
         <li><b>Can't verify ($0, shown apart):</b> no liquidity figure and no quote. Missing data is never treated as safe.</li>
       </ol>
-      <p>The gap splits exactly into lost to price impact, no way out, and can't verify. Exit efficiency = recoverable ÷ shown. Labels: <b>Live quote</b> (under 2 minutes old), <b>Cached quote</b> (older, with its age), <b>Estimate</b> (pool-size maths), <b>Unavailable</b>, <b>Recorded sample</b>. Confidence is High when live quotes back at least 80% of the shown value and under 5% can't be verified, Medium at 50% or more, and Low otherwise. When CoinGecko gives a token no price, Egress uses the price in its deepest pool, says so, and lowers the confidence. Every check lists what it covered: the 10 largest tokens get quotes, the 12 largest (8 on the free plan) get safety checks, tokens under $1 are skipped, and at most 100 holdings are read per wallet.</p>
+      <p>The gap splits exactly into execution shortfall (quoted holdings), estimated pool impact (holdings without a quote), no way out, and can't verify. Exit efficiency = recoverable ÷ shown. Labels: <b>Live quote</b> (under 2 minutes old), <b>Cached quote</b> (older, with its age), <b>Estimate</b> (pool-size maths), <b>Unavailable</b>, <b>Recorded sample</b>. Confidence is High when live quotes back at least 80% of the shown value and under 5% can't be verified, Medium at 50% or more, and Low otherwise. When CoinGecko gives a token no price, Egress uses the price in its deepest pool, says so, and lowers the confidence. Every check lists what it covered: the 10 largest tokens get quotes, the 12 largest (8 on the free plan) get safety checks, tokens under $1 are skipped, and at most 100 holdings are read per wallet.</p>
       <h2>Data sources</h2>
       <ul>
         <li><b>Holdings:</b> CoinGecko's onchain wallet balances for Solana (USD value and each token's total liquidity).</li>
@@ -61,9 +70,9 @@ export default function Methodology() {
       <table className="t">
         <thead><tr><th>Verdict</th><th>Rule</th></tr></thead>
         <tbody>
-          <tr><td className="t-walk">Open · easy to sell</td><td>Under 2% impact for the whole position (live Jupiter quote for the 10 largest holdings, else the estimate), no red or amber flags</td></tr>
-          <tr><td className="t-squeeze">Narrow · sell in pieces</td><td>Crowd check "Almost no trading" or "Few traders" on a token that isn't deep and listed; or 2 to 10% impact, or any warning (mint authority, top-10 holders at or above 50%, oldest pool under 7 days, freeze authority on a listed token)</td></tr>
-          <tr><td className="t-stuck">Jammed · can't sell</td><td>Over 10% impact, under $1,000 liquidity, impostor ticker, honeypot, freeze authority on an unlisted token, or Jupiter finds no route to USDC</td></tr>
+          <tr><td className="t-walk">Open · easy to sell</td><td>Under 2% for the whole position: execution shortfall when Jupiter quoted it (the 10 largest holdings), else estimated pool impact. No red or amber flags</td></tr>
+          <tr><td className="t-squeeze">Narrow · sell in pieces</td><td>Crowd check "Almost no trading" or "Few traders" on a token that isn't deep and listed; or a 2 to 10% execution shortfall (or estimated pool impact without a quote), or any warning (mint authority, top-10 holders at or above 50%, oldest pool under 7 days, freeze authority on a listed token)</td></tr>
+          <tr><td className="t-stuck">Jammed · can't sell</td><td>Over 10% execution shortfall (or estimated pool impact without a quote), under $1,000 liquidity, impostor ticker, honeypot, freeze authority on an unlisted token, or Jupiter finds no route to USDC</td></tr>
           <tr><td>Unknown</td><td>No liquidity figure from CoinGecko and no live quote. Missing data is never shown as Open</td></tr>
         </tbody>
       </table>

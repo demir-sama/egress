@@ -73,7 +73,7 @@ export function PreBuyResult({ r, share }) {
       {rt && (
         <dl className="stats pb-stats">
           <div><dt>You put in</dt><dd><b>{usd(rt.put)}</b></dd></div>
-          <div><dt>You'd get back today</dt><dd><b>about {usd(Math.round(rt.getBack * 100) / 100)}</b><span className="dd-sub">{pct(Math.max(0, rt.lostPct))} gone · buying costs {pct(rt.buyCost)}, selling {pct(rt.sellCost)}</span></dd></div>
+          <div><dt>You'd get back today</dt><dd><b>about {usd(Math.round(rt.getBack * 100) / 100)}</b><span className="dd-sub">{pct(Math.max(0, rt.lostPct))} gone · {rt.basis === "quote" ? "execution shortfall vs CoinGecko's price: buying " + pct(rt.buyCost) + ", selling " + pct(rt.sellCost) : "estimated pool impact: buying " + pct(rt.buyCost) + ", selling " + pct(rt.sellCost)}</span></dd></div>
           <div><dt>Biggest buy that's still easy to sell</dt><dd>{r.safeBuy == null ? "None: don't count on selling" : r.safeBuy >= 1e7 ? <b>More than $10M</b> : <b>about {usd(r.safeBuy)}</b>}<span className="dd-sub">You could sell all of it later with under a 2% price drop.</span></dd></div>
         </dl>
       )}

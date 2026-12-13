@@ -37,11 +37,12 @@ export function ExitGap({ d }) {
   const w = (x) => (D > 0 ? Math.max(0, (x / D) * 100) : 0);
   const parts = [
     ["rec", "Recoverable", g.recoverable],
-    ["imp", "Lost to price impact", g.split.impact],
+    ["imp", "Execution shortfall", g.split.shortfall],
+    ["pool", "Estimated pool impact", g.split.poolImpact],
     ["nox", "No way out", g.split.noExit],
     ["unv", "Can't verify", g.split.unverified],
   ];
-  const aria = "Of " + usd(D) + " shown, about " + usd(g.recoverable) + " is recoverable, " + usd(g.split.impact) + " is lost to price impact, " + usd(g.split.noExit) + " has no way out and " + usd(g.split.unverified) + " can't be verified.";
+  const aria = "Of " + usd(D) + " shown, about " + usd(g.recoverable) + " is recoverable, " + usd(g.split.shortfall) + " is execution shortfall on live quotes, " + usd(g.split.poolImpact) + " is estimated pool impact, " + usd(g.split.noExit) + " has no way out and " + usd(g.split.unverified) + " can't be verified.";
   return (
     <section className="gap" aria-labelledby="gap-h">
       <div className="gap-top">
@@ -94,12 +95,12 @@ export function ExitGap({ d }) {
       <details className="gap-rule">
         <summary>How Egress counts recoverable value</summary>
         <ol>
-          <li><b>Live quote:</b> counted at what Jupiter says selling the whole balance pays in USDC, never more than the shown value. This applies even to a Jammed door: a full sale loses over 10%, but it still pays that much.</li>
-          <li><b>Estimate:</b> with no quote, Open and Narrow doors count an estimate from pool size. A Jammed door with no quote counts $0.</li>
+          <li><b>Live quote:</b> counted at what Jupiter says selling the whole balance pays in USDC, never more than the shown value. The gap here is the <b>execution shortfall</b> (CoinGecko price × balance minus the quote). This applies even to a Jammed door: its execution shortfall is over 10%, but the sale still pays that much.</li>
+          <li><b>Estimate:</b> with no quote, Open and Narrow doors count the <b>estimated pool impact</b> model. A Jammed door with no quote counts $0.</li>
           <li><b>No way out:</b> no sell route, an impostor ticker, a honeypot flag or a freeze on an unlisted token counts $0.</li>
           <li><b>Can't verify:</b> no liquidity figure and no quote counts $0 and is shown separately. Missing data is never treated as safe.</li>
         </ol>
-        <p>Exit Gap = shown value − recoverable value. It splits exactly into the three parts in the bar. <a href="/methodology#exit-gap">Method</a></p>
+        <p>Exit Gap = shown value − recoverable value. It splits exactly into the four parts in the bar. Jupiter price impact is shown on each card next to the execution shortfall, but it is not used in these totals. <a href="/methodology#exit-gap">Method</a></p>
       </details>
     </section>
   );

@@ -85,6 +85,22 @@ export function Trend({ tr }) {
   );
 }
 
+const DRIVES = <span className="chip chip-sm chip-live">Drives the verdict</span>;
+
+/** The three measurements, never mixed: execution shortfall, Jupiter price impact, estimated pool impact. */
+export function Measures({ h }) {
+  const m = h.measures;
+  if (!m) return null;
+  const es = m.executionShortfall;
+  return (
+    <>
+      <div><dt>Execution shortfall<span className="dd-sub">{m.reference} minus the live quote</span></dt><dd>{es ? <>{es.usd >= 0 ? usd(es.usd) : "−" + usd(-es.usd)} <b>({es.pct >= 0 ? pct(es.pct) : "−" + pct(-es.pct)})</b>{m.verdictMeasure === "executionShortfall" && DRIVES}{es.usd < 0 && <span className="dd-sub">The quote pays more than CoinGecko's price.</span>}</> : <span className="dd-sub">No live quote</span>}</dd></div>
+      <div><dt>Jupiter price impact<span className="dd-sub">as Jupiter reports it for this swap</span></dt><dd>{m.jupiterPriceImpact != null ? <>{pct(m.jupiterPriceImpact)}{m.jupiterPriceImpact >= 0.99 && <span className="dd-sub">Jupiter caps this figure at 100%.</span>}<span className="dd-sub">Shown for comparison; not used for the verdict.</span></> : <span className="dd-sub">Not reported</span>}</dd></div>
+      <div><dt>Estimated pool impact<span className="dd-sub">model from pool size, used only without a live quote</span></dt><dd>{m.estimatedPoolImpact ? <>{pct(m.estimatedPoolImpact.pct)}{m.verdictMeasure === "estimatedPoolImpact" && DRIVES}</> : <span className="dd-sub">No liquidity figure</span>}</dd></div>
+    </>
+  );
+}
+
 const CROWD_NAME = { packed: "Many traders", party: "Few traders", empty: "Almost no trading" };
 
 /** Estimate vs live quote. */
@@ -95,8 +111,8 @@ function QuoteCompare({ h }) {
     <div className="compare">
       <div className="mini-k">Two ways to price a sale</div>
       <div className="cmp-grid">
-        <div><span className="k">Estimate from pool size</span><b className="num">{h.reserveKnown || h.tokenType === "native" ? usd(h.est.model.receive) : "Unknown"}</b><span className="sub">{h.reserveKnown || h.tokenType === "native" ? pct(h.est.model.slip) + " lost to your own sale" : "no liquidity data"}</span></div>
-        <div><span className="k">Live quote from Jupiter, paid in USDC (a $1 coin)</span>{quoted ? <><b className="num">{usd(q.outUsd)}</b><span className="sub">{q.self ? "already USDC" : pct(h.est.slip) + " less than CoinGecko's price"}{q.route && !q.self ? " · via " + q.route : ""}</span></> : <><b>Estimate only</b><span className="sub">{q && !q.ok ? (q.reason === "no_route" ? "Jupiter found no route to USDC" : q.reason === "rate_limited" ? "quote service busy, try again shortly" : "quote unavailable right now") : "quotes run for the 10 largest holdings"}</span></>}</div>
+        <div><span className="k">Estimated pool impact (model from pool size)</span><b className="num">{h.reserveKnown || h.tokenType === "native" ? usd(h.est.model.receive) : "Unknown"}</b><span className="sub">{h.reserveKnown || h.tokenType === "native" ? "estimated pool impact " + pct(h.est.model.slip) : "no liquidity data"}</span></div>
+        <div><span className="k">Live quote from Jupiter, paid in USDC (a $1 coin)</span>{quoted ? <><b className="num">{usd(q.outUsd)}</b><span className="sub">{q.self ? "already USDC" : "execution shortfall " + pct(h.est.slip) + (h.measures?.jupiterPriceImpact != null ? " · Jupiter price impact " + pct(h.measures.jupiterPriceImpact) : "")}{q.route && !q.self ? " · via " + q.route : ""}</span></> : <><b>Estimate only</b><span className="sub">{q && !q.ok ? (q.reason === "no_route" ? "Jupiter found no route to USDC" : q.reason === "rate_limited" ? "quote service busy, try again shortly" : "quote unavailable right now") : "quotes run for the 10 largest holdings"}</span></>}</div>
       </div>
     </div>
   );
@@ -167,8 +183,9 @@ export function HoldingCard({ h, d, i, defaultOpen, noLadder }) {
         <div className="detail" id={panel}>
           <p className="basis-line"><span className={"basis" + (h.est.basis === "quote" ? " live" : "")}>{h.est.basis === "quote" ? "Live quote" : "Estimate only"}</span> <span className="mini-note">{h.est.basis === "quote" ? "Jupiter was asked what selling the whole balance would return." : "Worked out from the size of its trading pools. No live quote."}</span></p>
           <dl className="stats">
-            <div><dt>If you sold it all now</dt><dd>{h.verdict === "unknown" ? "Unknown" : <>about <b>{usd(h.est.receive)}</b><span className="dd-sub">{pct(h.est.slip)} less than it looks worth · {h.est.basis === "quote" ? "live quote" : "estimate"}</span></>}</dd></div>
-            <div><dt>Most you can sell at once with under 2% drop</dt><dd>{h.verdict === "unknown" ? "Unknown" : h.est.sellableAt2 >= h.value ? "All of it" : <b>{usd(h.est.sellableAt2)}</b>}</dd></div>
+            <div><dt>If you sold it all now</dt><dd>{h.verdict === "unknown" ? "Unknown" : <>about <b>{usd(h.est.receive)}</b><span className="dd-sub">{h.est.basis === "quote" ? "live quote" : "estimate"}</span></>}</dd></div>
+            <Measures h={h} />
+            <div><dt>Most you can sell at once with under 2% estimated pool impact</dt><dd>{h.verdict === "unknown" ? "Unknown" : h.est.sellableAt2 >= h.value ? "All of it" : <b>{usd(h.est.sellableAt2)}</b>}</dd></div>
             <div><dt>Money in its trading pools</dt><dd>{h.reserveKnown || h.tokenType === "native" ? usd(h.reserve) : "Unknown"}</dd></div>
             {h.ageDays != null && <div><dt>Trading since</dt><dd>{h.ageDays < 1 ? "less than a day" : Math.round(h.ageDays) + " days ago"}</dd></div>}
           </dl>

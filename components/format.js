@@ -8,7 +8,7 @@ export const short = (a) => (a ? a.slice(0, 4) + "…" + a.slice(-4) : "");
 
 /** One short line each, shown wherever the term appears. */
 export const PLAIN = {
-  impact: "Price impact: how much the price drops because of your own sale. Big sale, small pool, big drop.",
+  impact: "Execution shortfall: how much less a live quote pays than CoinGecko's price × balance. Estimated pool impact: the same idea worked out from pool size when there is no quote. Big sale, small pool, big gap.",
   impostor: "Impostor ticker: a token using a famous name like USDT that isn't the real one, so it's worth little or nothing.",
   freeze: "Freeze authority: the issuer can lock your tokens so you can't move or sell them.",
   mint: "Mint authority: the issuer can create more tokens at any time, which can push the price down.",

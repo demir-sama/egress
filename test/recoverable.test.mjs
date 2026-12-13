@@ -14,10 +14,10 @@ const F = H({ a: "F", v: 200, verdict: "squeeze", est: { basis: "estimate", rece
 
 test("recoverable rule: one outcome per case", () => {
   assert.deepEqual([A, B, C, D, E, F].map((h) => [recoverableOf(h).usd, recoverableOf(h).kind, recoverableOf(h).rule]), [
-    [990, "impact", "quote"], [560, "impact", "quote-jammed"], [0, "noexit", "blocked:noroute"],
-    [0, "unverified", "unknown"], [0, "noexit", "estimate-jammed"], [190, "impact", "estimate"],
+    [990, "shortfall", "quote"], [560, "shortfall", "quote-jammed"], [0, "noexit", "blocked:noroute"],
+    [0, "unverified", "unknown"], [0, "noexit", "estimate-jammed"], [190, "poolImpact", "estimate"],
   ]);
-  assert.match(recoverableOf(B).text, /jammed because selling it all at once loses 44\.0%, but that sale would still pay/);
+  assert.match(recoverableOf(B).text, /jammed because the execution shortfall for a full sale is 44\.0%, but that sale would still pay/);
   assert.match(recoverableOf(E).text, /under \$1,000/);
 });
 
@@ -36,8 +36,8 @@ test("Exit Gap maths on the known example: totals, exact split, efficiency, expo
   assert.equal(g.displayed, 2370);
   assert.equal(g.recoverable, 1740);
   assert.equal(g.gap, 630);
-  assert.deepEqual(g.split, { impact: 460, noExit: 120, unverified: 50 });
-  assert.equal(g.split.impact + g.split.noExit + g.split.unverified, g.gap);
+  assert.deepEqual(g.split, { shortfall: 450, poolImpact: 10, noExit: 120, unverified: 50 });
+  assert.equal(g.split.shortfall + g.split.poolImpact + g.split.noExit + g.split.unverified, g.gap);
   assert.equal(g.efficiency, 1740 / 2370);
   assert.deepEqual(g.exposure, { narrow: 200, jammed: 1120, atRisk: 1320, atRiskShare: 1320 / 2370 });
   assert.deepEqual(g.counts, { walk: 1, squeeze: 1, stuck: 3, unknown: 1 });
