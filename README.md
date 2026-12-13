@@ -4,7 +4,7 @@ Type a Solana token (name, symbol or address) and how much you'd spend. Egress a
 
 **Live app: https://egress-exit.vercel.app** · demo token: https://egress-exit.vercel.app/check/demo?amount=2000 · demo wallet: https://egress-exit.vercel.app/?demo=1
 
-**Demo video (2:28): https://youtu.be/BvDmHCDO4XM**
+**Demo video (2:13): https://youtu.be/BvDmHCDO4XM**
 
 **Blink (Solana Action): https://egress-exit.vercel.app/api/actions/exit-check** (site URL mapped in [/actions.json](https://egress-exit.vercel.app/actions.json): https://egress-exit.vercel.app/check)
 
