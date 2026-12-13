@@ -65,6 +65,7 @@ export function PreBuyResult({ r, share }) {
       <p className={"pb-light tag-" + L.door}><span className="dot" aria-hidden="true" />{L.label}</p>
       <h2 id="pb-h" className="pb-line">{r.line || "Egress can't tell what you'd get back for this one."}</h2>
       {r.note && <p className="rv-fine">{r.note}</p>}
+      {r.priceNote && <p className="rv-fine">{r.priceNote}</p>}
       {rt && (
         <dl className="stats pb-stats">
           <div><dt>You put in</dt><dd><b>{usd(rt.put)}</b></dd></div>
@@ -75,7 +76,7 @@ export function PreBuyResult({ r, share }) {
       <h3 className="pb-why-h">Why {L.label.split(" · ")[0].toLowerCase()}?</h3>
       <ul className="pb-reasons">{r.reasons.map((t, i) => <li key={i}>{t}</li>)}</ul>
       {r.trend && <Trend tr={{ ...r.trend }} />}
-      <p className="basis-line"><span className={"basis" + (basis === "Live quotes" ? " live" : "")}>{basis}</span> <span className="mini-note">{basis === "Live quotes" ? "Jupiter was asked" + (when ? " at " + when : "") + " what " + usd(r.usd) + " would buy, and what selling those tokens straight back would return." : basis === "Sample" ? "Saved real data, not today's price." : "Worked out" + (when ? " at " + when : "") + " from how much money sits in its trading pools. No live quote came back."}</span></p>
+      <p className="basis-line"><span className={"basis" + (basis === "Live quotes" ? " live" : "")}>{basis}</span> {r.confidence && <span className={"chip chip-sm conf-" + r.confidence}>Confidence: {({ high: "High", medium: "Medium", low: "Low", none: "None" })[r.confidence]}</span>} <span className="mini-note">{basis === "Live quotes" ? "Jupiter was asked" + (when ? " at " + when : "") + " what " + usd(r.usd) + " would buy, and what selling those tokens straight back would return." : basis === "Sample" ? "Saved real data, not today's price." : "Worked out" + (when ? " at " + when : "") + " from how much money sits in its trading pools. No live quote came back."}</span></p>
       {r.matches?.length > 1 && (
         <p className="mini-note pb-matches">Not the one you meant? {r.matches.slice(1).map((m, i) => <span key={m.mint}>{i > 0 ? ", " : ""}<a href={"/check/" + m.mint + "?amount=" + r.usd}>{m.symbol}{m.name && m.name !== m.symbol ? " (" + m.name + ")" : ""}</a></span>)}. Always compare the address with the project's own site.</p>
       )}

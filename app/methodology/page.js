@@ -41,6 +41,15 @@ export default function Methodology() {
   return (
     <ProsePage title="Method and FAQ" lede="Every verdict comes from public data and a small set of rules you can read here and in the source.">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
+      <h2 id="exit-gap">Exit Gap and recoverable value</h2>
+      <p>Exit Gap = the value wallets show (CoinGecko price × balance) − the estimated recoverable value. One rule decides what each token adds to the recoverable total, everywhere in Egress:</p>
+      <ol>
+        <li><b>Live quote:</b> what Jupiter says selling the whole balance pays in USDC, capped at the shown value. A Jammed door with a quote still counts what that sale pays, and its card says so.</li>
+        <li><b>Estimate:</b> with no quote, Open and Narrow doors count the pool-size estimate. A Jammed door with no quote counts $0.</li>
+        <li><b>No way out ($0):</b> no sell route, an impostor ticker, a honeypot flag, or a freeze authority on an unlisted token.</li>
+        <li><b>Can't verify ($0, shown apart):</b> no liquidity figure and no quote. Missing data is never treated as safe.</li>
+      </ol>
+      <p>The gap splits exactly into lost to price impact, no way out, and can't verify. Exit efficiency = recoverable ÷ shown. Labels: <b>Live quote</b> (under 2 minutes old), <b>Cached quote</b> (older, with its age), <b>Estimate</b> (pool-size maths), <b>Unavailable</b>, <b>Recorded sample</b>. Confidence is High when live quotes back at least 80% of the shown value and under 5% can't be verified, Medium at 50% or more, and Low otherwise. When CoinGecko gives a token no price, Egress uses the price in its deepest pool, says so, and lowers the confidence. Every check lists what it covered: the 10 largest tokens get quotes, the 12 largest (8 on the free plan) get safety checks, tokens under $1 are skipped, and at most 100 holdings are read per wallet.</p>
       <h2>Data sources</h2>
       <ul>
         <li><b>Holdings:</b> CoinGecko's onchain wallet balances for Solana (USD value and each token's total liquidity).</li>

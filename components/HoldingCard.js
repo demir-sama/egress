@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { usd, pct, LABEL, short, PLAIN, FLAG_PLAIN } from "./format";
 import { plainReason, nextStep } from "../lib/plain.js";
+import { Counted } from "./ExitGap";
 
 export function Door({ verdict, open, delay = 0 }) {
   const target = verdict === "unknown" ? 30 : verdict === "stuck" ? 6 : verdict === "squeeze" ? Math.max(22, Math.min(55, open * 70)) : 82;
@@ -144,11 +145,11 @@ export function DataBadge() {
   return <p className="data-badge">Data by CoinGecko API</p>;
 }
 
-export function HoldingCard({ h, i, defaultOpen }) {
+export function HoldingCard({ h, d, i, defaultOpen }) {
   const [openPanel, setOpenPanel] = useState(Boolean(defaultOpen));
   const panel = "why-" + (h.address || "x").slice(0, 8) + "-" + i;
   return (
-    <article className={"card v-" + h.verdict} style={{ animationDelay: Math.min(i, 12) * 60 + "ms" }}>
+    <article id={"h-" + h.address} className={"card v-" + h.verdict} style={{ animationDelay: Math.min(i, 12) * 60 + "ms" }}>
       <div className="card-main">
         <Door verdict={h.verdict} open={h.est.openFraction} delay={Math.min(i, 12) * 90} />
         <div className="card-body">
@@ -157,6 +158,7 @@ export function HoldingCard({ h, i, defaultOpen }) {
           <div className="tags"><span className={"verdict tag-" + h.verdict}>{LABEL[h.verdict]}</span></div>
           <p className="reason">{plainReason(h)}</p>
           <p className="next"><b>Next step:</b> {nextStep(h)}</p>
+          <Counted h={h} d={d} />
           <button type="button" className="why" onClick={() => setOpenPanel(!openPanel)} aria-expanded={openPanel} aria-controls={panel}>Why?<span aria-hidden="true" className="chev" /></button>
         </div>
       </div>

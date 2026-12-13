@@ -5,6 +5,7 @@ import { isWatched, toggleWatch } from "./watch-store";
 import { HoldingCard, DataBadge } from "./HoldingCard";
 import { Reveal } from "./Reveal";
 import { usd } from "./format";
+import { ExitGap } from "./ExitGap";
 
 export function Skeleton() {
   return (
@@ -80,17 +81,9 @@ export function Results({ d, openSym, isDemo, onDemo, diff, refreshing }) {
   const empty = d.holdings.length === 0;
   return (
     <section id="results" className="results" aria-label="Exit check results">
+      {!empty && <ExitGap d={d} />}
+      {!empty && <p className="sub wallet-line">Wallet {d.solName ? <><b>{d.solName}</b> = </> : null}<span className="mono">{d.wallet?.slice(0, 6)}…{d.wallet?.slice(-6)}</span>{d.solName ? " (name looked up with Solana Name Service)" : ""}. <DataBadge /></p>}
       {!empty && <Reveal d={d} refreshing={refreshing} />}
-      {!empty && (
-      <div className="headline">
-        <h2 className="paper"><span className="num">{usd(d.total)}</span> on paper, <span className="green num">about {usd(d.sellToday ?? d.cleanExit)}</span> if you sell today</h2>
-        <p className="counts">
-          <span className="tag-walk"><i />{d.counts.walk} easy to sell</span><span className="tag-squeeze"><i />{d.counts.squeeze} sell in pieces</span><span className="tag-stuck"><i />{d.counts.stuck} can't sell</span>{d.counts.unknown > 0 && <span className="tag-unknown"><i />{d.counts.unknown} can't tell</span>}
-        </p>
-        <p className="sub">Wallet {d.solName ? <><b>{d.solName}</b> = </> : null}<span className="mono">{d.wallet?.slice(0, 6)}…{d.wallet?.slice(-6)}</span>{d.solName ? " (name looked up with Solana Name Service)" : ""}. "If you sell today" uses live Jupiter quotes for {d.quoted ?? 0} of the {Math.min(d.holdings.length, d.quoteLimit || 10)} largest tokens and estimates for the rest. A token with no way out counts as $0.</p>
-        <DataBadge />
-      </div>
-      )}
       <div className="legend">
         {!empty && (
           <span className="actions">
@@ -102,9 +95,7 @@ export function Results({ d, openSym, isDemo, onDemo, diff, refreshing }) {
         <span className={"src " + d.source}>{d.source === "live" ? "Live data" : "Sample · recorded " + new Date(d.capturedAt).toUTCString().slice(5, 22) + " UTC"}</span>
       </div>
       {d.source !== "live" && d.note && <p className="mini-note">{d.note}</p>}
-      {d.tier === "demo" && d.limits?.length > 0 && (
-        <div className="limited" role="note"><b>Free plan mode.</b> {d.limits.join(" ")} <a href="/methodology#limited-mode">What this means</a></div>
-      )}
+      {d.tier === "demo" && <div className="limited" role="note"><b>Free plan mode.</b> The limits are listed under "What this check covered". <a href="/methodology#limited-mode">What this means</a></div>}
       <Changes diff={diff} watched={watched} />
       {empty ? (
         <div className="empty">
@@ -116,7 +107,7 @@ export function Results({ d, openSym, isDemo, onDemo, diff, refreshing }) {
       ) : (
         <div className="grid">
           {d.holdings.map((h, i) => (
-            <HoldingCard key={h.address + i} h={h} i={i} defaultOpen={Boolean(openSym) && (h.address?.toLowerCase().startsWith(openSym) || (openSym.length < 12 && h.symbol?.toLowerCase() === openSym))} />
+            <HoldingCard key={h.address + i} h={h} d={d} i={i} defaultOpen={Boolean(openSym) && (h.address?.toLowerCase().startsWith(openSym) || (openSym.length < 12 && h.symbol?.toLowerCase() === openSym))} />
           ))}
         </div>
       )}

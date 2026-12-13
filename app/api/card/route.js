@@ -30,7 +30,7 @@ export async function GET(req) {
         {d ? (
           <div style={{ display: "flex", flexDirection: "column", marginTop: 30 }}>
             <div style={{ display: "flex", fontSize: 34, color: C.mute }}>{usd(d.total) + " on paper"}</div>
-            <div style={{ display: "flex", fontSize: 96, fontWeight: 800, color: C.green, lineHeight: 1.05 }}>{"about " + usd(d.sellToday ?? d.cleanExit)}</div>
+            <div style={{ display: "flex", fontSize: 96, fontWeight: 800, color: C.green, lineHeight: 1.05 }}>{"about " + usd(d.exitGap?.recoverable ?? d.sellToday ?? 0)}</div>
             <div style={{ display: "flex", fontSize: 30, color: C.mute }}>if you sell today</div>
             <div style={{ display: "flex", gap: 34, marginTop: 22, fontSize: 30 }}>
               <div style={{ display: "flex", color: C.green }}>{d.counts.walk + " open"}</div>

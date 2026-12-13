@@ -300,3 +300,49 @@ dl{margin:0;display:grid;gap:10px}dl div{display:flex;justify-content:space-betw
 .pb-matches a{min-height:44px;display:inline-flex;align-items:center}
 .pb-back{margin-top:var(--s3)}
 @media (max-width:480px){.pb-result{padding:var(--s2)}.pb-go{flex-basis:100%}}
+
+/* Exit Gap dashboard (M1) */
+.gap{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:var(--s3) 28px;margin-bottom:var(--s3)}
+.gap-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.gap-eyebrow{margin:0;font-size:14px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.gap-figs{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:var(--s3);margin-top:var(--s2);align-items:end}
+.gap-k{margin:0;color:var(--ink-2);font-size:15px;font-weight:600}
+.gap-big{margin:4px 0 0;font-size:clamp(44px,7vw,72px);line-height:1;font-weight:800;letter-spacing:-.02em;color:var(--open)}
+.gap-sub{margin:var(--s1) 0 0;color:var(--ink-2);font-size:14px;max-width:44ch}
+.gap-side{margin:0;display:grid;gap:10px}
+.gap-side>div{display:flex;justify-content:space-between;gap:12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.gap-side>div:last-child{border-bottom:0;padding-bottom:0}
+.gap-side dt{color:var(--ink-2);font-size:15px}.gap-side dd{margin:0;font-size:20px;font-weight:700;text-align:right}
+.gap-neg{color:var(--jam)}
+.dd-sub{display:block;font-size:13px;font-weight:500;color:var(--ink-2)}
+.gap-bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--surface-2);margin:var(--s3) 0 10px}
+.seg{height:100%;min-width:2px}
+.seg-rec{background:var(--open)}.seg-imp{background:var(--narrow)}.seg-nox{background:var(--jam)}
+.seg-unv{background:repeating-linear-gradient(45deg,var(--edge) 0 4px,var(--surface-2) 4px 8px)}
+.gap-legend{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;color:var(--ink-2)}
+.gap-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.gap-legend b{color:var(--ink);margin-left:4px}
+.gap-risk{margin:var(--s2) 0 0;font-size:15px}
+.gap-h3{margin:0 0 var(--s1);font-size:15px;font-weight:700}
+.gap-risks{margin-top:var(--s2)}
+.gap-risks ol{list-style:none;padding:0;margin:0}
+.gap-risks li{display:grid;grid-template-columns:minmax(80px,1fr) auto minmax(0,1.4fr) auto auto;gap:8px 14px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.gap-risks li a{font-weight:700;color:var(--ink);overflow-wrap:anywhere}
+.gr-vals{color:var(--ink-2)}
+.chip{display:inline-flex;align-items:center;font-size:13px;font-weight:600;border:1px solid var(--edge);border-radius:6px;padding:3px 8px;color:var(--ink-2);white-space:nowrap}
+.chip-sm{font-size:12px;padding:2px 6px}
+.chip-live{color:var(--open);border-color:color-mix(in oklch,var(--open) 55%,var(--line))}
+.chip-cached,.chip-sample{color:var(--narrow);border-style:dashed}
+.chip-estimate{border-style:dashed}.chip-unavailable{color:var(--ink-2);border-style:dotted}
+.conf-high{color:var(--open)}.conf-medium{color:var(--narrow)}.conf-low,.conf-none{color:var(--jam)}
+.gap-conf{margin:var(--s2) 0 0;font-size:14px;color:var(--ink-2)}.gap-conf .chip{margin-right:6px}
+.gap-cover{margin-top:var(--s2);border:1px dashed var(--line);border-radius:10px;padding:12px 16px}
+.gap-cover ul{margin:0;padding-left:18px;color:var(--ink-2);font-size:14px;line-height:1.55}
+.gap-rule{margin-top:var(--s2);font-size:14px;color:var(--ink-2)}
+.gap-rule summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--ink)}
+.gap-rule ol{padding-left:18px;margin:0 0 var(--s1)}
+.wallet-line{margin:0 0 var(--s2)}.wallet-line .data-badge{display:inline;margin:0}
+.counted{margin:var(--s1) 0 0;font-size:14px;color:var(--ink-2)}.counted b{color:var(--ink)}.counted .chip{margin-right:6px}
+.card{scroll-margin-top:24px}
+@media (max-width:760px){.gap{padding:var(--s2) 18px}.gap-figs{grid-template-columns:1fr}.gap-risks li{grid-template-columns:1fr auto;font-size:14px}.gr-vals{grid-column:1/-1}}
+
