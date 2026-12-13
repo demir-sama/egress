@@ -5,7 +5,7 @@ import { log } from "../../../lib/log";
 export const dynamic = "force-dynamic";
 
 const ANSWERS = new Set(["yes", "no"]);
-const WHERE = new Set(["demo", "wallet", "token"]);
+const WHERE = new Set(["prebuy", "demo", "wallet", "token"]);
 
 /**
  * Neon's HTTP SQL endpoint (no driver needed). Stores only the answer, where it was given and the time.

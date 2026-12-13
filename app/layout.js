@@ -3,7 +3,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/next";
 
 const SITE = "https://egress-exit.vercel.app";
-const DESC = "Before you hold it, know if you can leave. Free, read-only exit checks for every token in a Solana wallet: price impact, freeze and mint authority, impostor tickers, holder concentration.";
+const DESC = "Thinking of buying a Solana token? Check the exit first: what you would get back if you sold today, a green, amber or red light, and the biggest buy that is still easy to sell. Free and read-only. Data by CoinGecko API.";
 
 export const metadata = {
   metadataBase: new URL(SITE),
@@ -35,7 +35,7 @@ export default function RootLayout({ children }) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(LD) }} />
       </head>
       <body>
-        <a className="skip" href="#addr">Skip to wallet check</a>
+        <a className="skip" href="#main">Skip to content</a>
         {children}
         <SpeedInsights />
         {process.env.NEXT_PUBLIC_VERCEL_ANALYTICS === "1" && <Analytics />}

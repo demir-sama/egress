@@ -2,7 +2,9 @@
 /** Page orchestrator: input, wallet connect, request state. Presentation lives in /components. */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Door, HoldingCard } from "../components/HoldingCard";
-import { Results, Skeleton, Useful } from "../components/Results";
+import { Results, Skeleton } from "../components/Results";
+import Link from "next/link";
+import { PreBuyForm } from "../components/PreBuy";
 import { short, usd, PLAIN } from "../components/format";
 import { SiteHeader, SiteFooter } from "../components/SiteChrome";
 import { Watchlist } from "../components/Watchlist";
@@ -30,58 +32,6 @@ function ConnectNote({ cn }) {
     );
   }
   return <div className="connect-note" role="alert"><p>{cn.text}</p></div>;
-}
-
-/** Token check before buying: paste a mint and an amount. */
-function TokenCheck() {
-  const [mint, setMint] = useState("");
-  const [amt, setAmt] = useState("500");
-  const [st, setSt] = useState({ status: "idle" });
-  useEffect(() => { // ?check=<mint>&usd=<n> (from a Blink): open the token check filled in and run it.
-    const q = new URLSearchParams(window.location.search);
-    const m = q.get("check");
-    if (!m || !VALID(m)) return;
-    const u = q.get("usd") && Number(q.get("usd")) >= 1 ? q.get("usd") : "500";
-    setMint(m); setAmt(u);
-    const el = document.getElementById("token-check"); el?.closest("details")?.setAttribute("open", "");
-    go(null, m, u); el?.scrollIntoView({ block: "start" });
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  async function go(e, m0, u0) {
-    e?.preventDefault();
-    const a = (m0 ?? mint).trim(); const u = Number(u0 ?? amt);
-    if (!VALID(a)) return setSt({ status: "error", error: "That doesn't look like a Solana token address. It is 32 to 44 letters and numbers." });
-    if (!(u >= 1)) return setSt({ status: "error", error: "Enter an amount of at least $1." });
-    setSt({ status: "loading" });
-    try {
-      const r = await fetch("/api/check?address=" + encodeURIComponent(a) + "&usd=" + u);
-      const j = await r.json().catch(() => ({ error: "Unexpected response from the server." }));
-      if (!r.ok || j.error) return setSt({ status: "error", error: j.error || "Something went wrong." });
-      setSt({ status: "done", data: j });
-    } catch { setSt({ status: "error", error: "Network problem. Try again." }); }
-  }
-  return (
-    <div className="tcheck" id="token-check" role="group" aria-labelledby="tc-h">
-      <h3 id="tc-h">Thinking of buying a token?</h3>
-      <p className="mini-note">Paste its address and how much you would spend. Egress tells you whether you could get that money back out.</p>
-      <form className="ask tc-form" onSubmit={go}>
-        <label htmlFor="tc-mint" className="sr-only">Token address</label>
-        <input id="tc-mint" value={mint} onChange={(e) => setMint(e.target.value)} placeholder="Token address" spellCheck={false} autoComplete="off" />
-        <label htmlFor="tc-usd" className="sr-only">Amount in US dollars</label>
-        <span className="usd-in"><span aria-hidden="true">$</span><input id="tc-usd" inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value.replace(/[^0-9.]/g, ""))} /></span>
-        <button className="btn outline" type="submit" disabled={st.status === "loading" || !mint.trim()}>{st.status === "loading" ? "Checking…" : "Check this token"}</button>
-      </form>
-      <div aria-live="polite" className="sr-only">{st.status === "loading" ? "Checking token" : st.status === "done" ? "Token result ready" : ""}</div>
-      {st.status === "loading" && <div className="card skel-card" aria-hidden="true" />}
-      {st.status === "error" && <p className="status err" role="alert">{st.error}</p>}
-      {st.status === "done" && (st.data.priced ? (
-        <div className="tc-result">
-          <p className="tc-title">If you bought {usd(st.data.usd)} of {st.data.holding.symbol}:</p>
-          <HoldingCard h={st.data.holding} i={0} />
-          <Useful where="token" />
-        </div>
-      ) : <p className="status err" role="alert">CoinGecko has no price for this token, so Egress can't tell if you could sell it.</p>)}
-    </div>
-  );
 }
 
 const VALID = (a) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a);
@@ -163,6 +113,8 @@ export default function Home() {
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
+    const ck = q.get("check"); // old Blink and share links: /?check=<mint>&usd=<n>
+    if (ck && VALID(ck)) { window.location.replace("/check/" + ck + "?amount=" + (Number(q.get("usd")) >= 1 ? Number(q.get("usd")) : 500)); return; }
     if (q.get("open")) setOpenSym(q.get("open").toLowerCase());
     const shared = parseWatchParam(q.get("watch"), VALID);
     if (shared.length) { const have = new Set(readWatch().map((w) => w.address)); setIncoming(shared.filter((a) => !have.has(a))); }
@@ -177,17 +129,19 @@ export default function Home() {
 
   const busy = state.status === "loading";
   return (
-    <main>
+    <main id="main">
       <SiteHeader />
 
       <section className="hero">
         <div className="hero-copy">
-          <h1>Can you really sell your tokens?</h1>
-          <p className="lede">A wallet shows what each token looks worth. Egress shows what you would actually get if you sold it today.</p>
-          <button className="btn primary big" onClick={demo} disabled={busy}>{busy && state.label === "the demo wallet" ? "Finding one…" : "See a trapped token"}</button>
-          <p className="fine">Uses a real public wallet. Read-only: Egress never asks you to sign anything.</p>
+          <h1>Thinking of buying? <em>Check the exit first.</em></h1>
+          <p className="lede">Type a token and how much you'd spend. Egress shows what you'd get back if you sold it again today, using real trading-pool data.</p>
+          <div className="pb-home" id="before-you-buy">
+            <PreBuyForm />
+            <p className="fine">New to this? <Link href="/check/demo?amount=2000">Try the demo token</Link>, a real token with a narrow way out. Read-only: Egress never asks you to sign anything.</p>
+          </div>
           <div className="own" role="group" aria-labelledby="own-h">
-            <h2 className="own-h" id="own-h">Or check your own</h2>
+            <h2 className="own-h" id="own-h">Already holding tokens? Check your wallet</h2>
             <form className="ask" onSubmit={(e) => { e.preventDefault(); if (address.trim()) run("address=" + encodeURIComponent(address.trim()), "that wallet"); }}>
               <label htmlFor="addr" className="sr-only">Solana wallet address or .sol name</label>
               <input id="addr" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Paste a Solana wallet address or name.sol" spellCheck={false} autoComplete="off" />
@@ -195,10 +149,7 @@ export default function Home() {
               <button type="button" className="btn ghost" onClick={connect} disabled={busy}>{wallet ? "Connected " + short(wallet) : "Connect wallet"}</button>
             </form>
             <ConnectNote cn={cn} />
-            <details className="tc-toggle">
-              <summary>Check a token instead</summary>
-              <TokenCheck />
-            </details>
+            <button className="btn outline sm demo-wallet" onClick={demo} disabled={busy}>{busy && state.label === "the demo wallet" ? "Finding one…" : "See a trapped token"}</button>
           </div>
         </div>
         <ol className="explain" aria-label="What the doors mean">
@@ -238,7 +189,7 @@ export default function Home() {
       <section className="how" id="how">
         <h2>How it works <a className="more" href="/methodology">Full method and FAQ →</a></h2>
         <div className="how-grid">
-          <div><span className="step">01</span><b>What it looks worth</b><p>CoinGecko's onchain wallet data gives each token's dollar value and how much money sits in its trading pools.</p></div>
+          <div><span className="step">01</span><b>Before you buy</b><p>CoinGecko's onchain data gives the token's price and how much money sits in its trading pools. Jupiter quotes your buy and selling it straight back.</p></div>
           <div><span className="step">02</span><b>What you would get</b><p>A live Jupiter quote to USDC for the 10 largest tokens; otherwise an estimate from pool size. Losing under 2% is open, over 10% is jammed.</p></div>
           <div><span className="step">03</span><b>Warnings</b><p>GeckoTerminal token data adds freeze and mint rights, trap flags, who holds the supply, pool age and fake tickers.</p></div>
           <div><span className="step">04</span><b>The proof</b><p>Press Why? on any token to see the evidence: holders, recent sells, pools and the crowd check.</p></div>

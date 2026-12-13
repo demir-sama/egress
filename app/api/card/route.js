@@ -1,5 +1,7 @@
 import { ImageResponse } from "next/og";
 import { walletWithFallback, isSolanaAddress, DEMO_WALLET } from "../../../lib/coingecko";
+import { prebuyCheck } from "../../../lib/prebuy-data";
+import { parseAmount, LIGHT } from "../../../lib/prebuy";
 
 export const dynamic = "force-dynamic";
 
@@ -9,6 +11,7 @@ const usd = (n) => n >= 1e6 ? "$" + (n / 1e6).toFixed(2) + "M" : n >= 1e4 ? "$" 
 /** Share card: door counts and paper vs exit value. Never renders the wallet address. */
 export async function GET(req) {
   const { searchParams } = new URL(req.url);
+  if (searchParams.get("buy")) return buyCard(searchParams.get("buy"), parseAmount(searchParams.get("usd")) ?? 500);
   const demo = searchParams.get("demo") === "1";
   const address = demo ? DEMO_WALLET : (searchParams.get("address") || "").trim();
   let d = null;
@@ -52,6 +55,39 @@ export async function GET(req) {
           </div>
         )}
         <div style={{ display: "flex", marginTop: "auto", color: C.mute, fontSize: 20 }}>Data by CoinGecko API · On-chain data provided by GeckoTerminal · Quotes by Jupiter · egress-exit.vercel.app</div>
+      </div>
+    ),
+    { width: 1200, height: 630 }
+  );
+}
+
+/** Share card for a "check before you buy" link. Only numbers from the check itself. */
+async function buyCard(mint, V) {
+  let r = null;
+  if (isSolanaAddress(mint)) { try { r = await prebuyCheck(mint, V); } catch {} }
+  const col = { green: C.green, amber: C.amber, red: C.red, grey: C.grey }[r?.light || "grey"];
+  const rt = r?.roundTrip;
+  return new ImageResponse(
+    (
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: C.bg, color: C.ink, padding: 64, fontFamily: "sans-serif" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div style={{ display: "flex", background: C.green, color: "#04140B", fontWeight: 800, letterSpacing: 6, fontSize: 28, padding: "8px 18px", borderRadius: 6 }}>EGRESS</div>
+          <div style={{ display: "flex", color: C.mute, fontSize: 24 }}>Check the exit before you buy</div>
+        </div>
+        {r && rt ? (
+          <div style={{ display: "flex", flexDirection: "column", marginTop: 40 }}>
+            <div style={{ display: "flex", fontSize: 34, color: C.mute }}>{"Put " + usd(rt.put) + " into " + r.symbol}</div>
+            <div style={{ display: "flex", fontSize: 92, fontWeight: 800, color: col, lineHeight: 1.05 }}>{"get back ~" + usd(Math.round(rt.getBack * 100) / 100)}</div>
+            <div style={{ display: "flex", fontSize: 32, color: C.mute, marginTop: 8 }}>{"if you sold today · " + (Math.max(0, rt.lostPct) * 100).toFixed(1) + "% gone getting in and out"}</div>
+            <div style={{ display: "flex", fontSize: 40, fontWeight: 800, color: col, marginTop: 30 }}>{LIGHT[r.light].label}</div>
+          </div>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", marginTop: 90 }}>
+            <div style={{ display: "flex", fontSize: 84, fontWeight: 800, lineHeight: 1.05 }}>Thinking of buying?</div>
+            <div style={{ display: "flex", fontSize: 84, fontWeight: 800, lineHeight: 1.05, color: C.green }}>Check the exit first.</div>
+          </div>
+        )}
+        <div style={{ display: "flex", marginTop: "auto", color: C.mute, fontSize: 20 }}>Data by CoinGecko API · Quotes by Jupiter · egress-exit.vercel.app</div>
       </div>
     ),
     { width: 1200, height: 630 }

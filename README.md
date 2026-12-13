@@ -1,6 +1,8 @@
-# Egress: before you hold it, know if you can leave
+# Egress: thinking of buying? Check the exit first.
 
-**Live app: https://egress-exit.vercel.app** (demo wallet: https://egress-exit.vercel.app/?demo=1)
+Type a Solana token (name, symbol or address) and how much you'd spend. Egress answers in one sentence, for example *"Put in $2,000, and if you sold today you'd get back about $1,882.57. That's 5.9% gone just getting in and out."* (the demo token on 13 Dec). Then a green, amber or red light, the biggest buy that's still easy to sell, whether the way out is getting narrower, and plain reasons anyone new to crypto can follow. Already holding tokens? The wallet check shows what each one would really sell for.
+
+**Live app: https://egress-exit.vercel.app** · demo token: https://egress-exit.vercel.app/check/demo?amount=2000 · demo wallet: https://egress-exit.vercel.app/?demo=1
 
 **Demo video (2:28): https://youtu.be/WOcXNv92Wbc**
 
@@ -11,11 +13,21 @@
 git clone https://github.com/demir-sama/egress && cd egress
 cp .env.example .env.local   # optional: add CG_DEMO_KEY (free CoinGecko Demo key). With no key the demo wallet runs on the recorded sample
 npm install
-npm run dev                  # open http://localhost:3000 and press "See a trapped token"
-npm test                     # 78 unit tests, no network
+npm run dev                  # open http://localhost:3000, type BONK and $500, press "Check the exit" (or open /check/demo?amount=2000)
+npm test                     # 88 unit tests, no network
 npm i --no-save playwright && npx playwright install chromium
-BASE_URL=http://localhost:3000 npm run test:e2e   # browser smoke test: reveal, Why?, token check, 390 px, Blink
+BASE_URL=http://localhost:3000 npm run test:e2e   # browser smoke test: check before you buy, share link, demo token, reveal, Why?, 390 px, Blink
 ```
+
+## Check before you buy (new, 13 Dec)
+- **The home page leads with it.** The token box takes a name, symbol or mint address (resolved with CoinGecko's onchain pool search: exact symbol first, then most money in pools, with "Not the one you meant?" alternatives). Amount in US dollars.
+- **Round trip in plain words.** Two read-only Jupiter quotes: what $V of USDC buys, then what selling those tokens straight back returns. If Jupiter doesn't answer, the same pool model as the exit engine: the buy costs V / (T + V), and selling what you got costs the same formula again (T = total reserve / 2). Labelled "Live quotes" or "Estimate".
+- **Light.** Green when the round trip loses 2% or less and nothing is flagged. Amber over 2%, or a warning (mint rights, a few wallets holding most of it, a young pool, a thin crowd). Red over 10%, or a red flag (impostor, honeypot, freeze, no route, under $1,000 in pools). Grey when CoinGecko can't price it. (`PREBUY` in `lib/prebuy.js`, unit-tested.)
+- **Biggest buy that's still easy to sell**: the exit engine's under-2% size for the position you'd hold.
+- **Is the way out getting narrower?** CoinGecko onchain OHLCV for the main pool: the last 7 days of trading vs the 7 before. Shown as a reason, not used to colour the light, because weekly volume swings a lot even on deep tokens.
+- **A share link per check**: `/check/<token>?amount=500`, server-rendered, with its own title, description and share image (`/api/card?buy=<mint>&usd=500`). `/check/demo?amount=2000` is the seeded demo token (CBUCKS): live first, the recorded sample (labelled) if live data fails or takes over 9 s.
+- **Blink**: "Check before you buy" is the first button of the Egress Action (token + amount), and `/api/actions/exit-check?buy=<mint>` is a ready-made Blink for one token with $100 / $500 / $2,000 buttons. Text answers only, never a transaction.
+- An unknown token, no pool, no price and API errors each get a plain message and a link to the demo token. Never a blank screen.
 
 ## What's new (13 Dec, after the first submission)
 - **Solana Action and Blink.** "Egress exit check" runs inside any Blink client: check the wallet you're connected with, any wallet or **.sol name**, or a token before you buy. Every button is read-only: the Action answers with text (type `post`), never a transaction, so nobody is asked to sign.
@@ -37,10 +49,10 @@ Built for Long Tail, the CoinGecko API x Superteam hackathon on Solana (Consumer
 ![Egress homepage: large headline, the one main button "See a trapped token", and the wallet input below it](docs/screenshot-landing.png)
 
 ## Problem
-Wallets show what a token is *worth*, not whether you can *sell* it. Long-tail tokens, thin pools and lookalike tickers ("USDT" that isn't USDT) trap people who are new to crypto.
+People find out a token is hard to sell *after* they buy it. Wallets show what a token is *worth*, not whether you can *sell* it. Long-tail tokens, thin pools and lookalike tickers ("USDT" that isn't USDT) trap people who are new to crypto.
 
 ## Solution
-One question, one screen: can you leave? Each holding gets a plain-language verdict with the reason, and a detail panel with the numbers behind it.
+Ask before you buy: put in $V, and what would you get back if you sold today? Then, for what you already hold, one question, one screen: can you leave? Each holding gets a plain-language verdict with the reason, and a detail panel with the numbers behind it.
 
 ## How CoinGecko API is used
 All data is server-side from the CoinGecko API. Endpoints below work on the free Demo plan except where marked Analyst-only (used for the backup path):
@@ -48,7 +60,8 @@ All data is server-side from the CoinGecko API. Endpoints below work on the free
 - `GET /onchain/networks/solana/tokens/{address}/info`: mint and freeze authority, honeypot flag, holder distribution, GT verification.
 - `GET /onchain/networks/solana/tokens/{address}/pools`: top pools, DEX, liquidity and pool age.
 - `GET /onchain/networks/solana/pools/{pool}/trades?token={mint}`: **Crowd check**. The newest trades (up to 300, last 24 h) on the token's main pool (the listed pool with the most 24 h volume; reported reserve is not used because spoof pools report billions). Counted in code: trades vs unique wallets, top-5 wallets' share of volume, wallets that both bought and sold, and a dance floor of one dot per wallet sized by volume (each links to Solscan).
-- `GET /onchain/networks/solana/tokens/{address}`: price, decimals and total reserve for the **token check before buying**.
+- `GET /onchain/search/pools?query={name}&network=solana&include=base_token,quote_token`: turns a name or symbol typed into **Check before you buy** into a mint address.
+- `GET /onchain/networks/solana/tokens/{address}`: price, decimals and total reserve for **Check before you buy**.
 - `GET /onchain/networks/solana/tokens/{address}/trades`: recent trades, used to compare your position with the largest and typical recent sell.
 - `GET /onchain/networks/solana/pools/{pool}/ohlcv/day?limit=15&token={mint}`: **"Is this door getting narrower?"** The main pool's daily volume and price for the last two weeks. Egress drops today's unfinished day and compares the average daily volume of the last 7 full days with the 7 before (`lib/trend.js`, unit-tested). Works on the free Demo plan, cached like every other call.
 Exit cost is an estimate: selling value V into a token side of T = reserve/2 costs about V / (T + V) (constant-product approximation over total liquidity). Data is attributed in the app, on the share card and here as "Data by CoinGecko API", alongside "Data provided by CoinGecko" and "On-chain data provided by GeckoTerminal". Jupiter quotes are labelled separately ("Sell quotes by Jupiter", "Live quote (Jupiter → USDC)").
@@ -70,7 +83,7 @@ For the 10 largest holdings the server asks Jupiter's keyless quote API (`GET ht
 
 ## How Solana is used
 - Solana onchain data: SPL token balances, pools on Solana DEXes, token mint and freeze authorities.
-- Live sell quotes from Jupiter, Solana's swap aggregator, to USDC (read-only).
+- Live quotes from Jupiter, Solana's swap aggregator (read-only): USDC → token for the buy and token → USDC for the sale.
 - Solscan links for every wallet on the crowd dance floor.
 - Wallet connect: Phantom, Solflare or Backpack (injected Solana provider) to read your public key. Egress never asks you to sign.
 - **Solana Action / Blink** (`/api/actions/exit-check`, `/actions.json`): GET returns the Action (icon, title, description, inputs for the connected wallet, a wallet or .sol name, or a token + amount); POST runs the same engine and answers with a `post` response whose next action is shown inline, plus an `external-link` to the full check. CORS and `X-Action-Version` / `X-Blockchain-Ids` headers per the spec. "Check my connected wallet" uses only the `account` public key the Blink client sends. No transaction is ever built.
@@ -171,10 +184,16 @@ flowchart LR
   RPC[Solana RPC<br/>Demo plan holdings only] -.-> D
   JP -->|read-only quote| JUP[Jupiter api.jup.ag]
   P -->|GET /api/check| AC[app/api/check] --> D
+  CK[app/check/token page<br/>share link, server-rendered] --> PB[lib/prebuy-data.js<br/>resolve token, round trip]
+  BL[app/api/actions/exit-check<br/>Blink: buy, wallet, token] --> PB
+  PB --> D
+  PB --> PE[lib/prebuy.js<br/>pure: round trip, light, reasons]
+  PE --> E
 ```
 
 | Layer | File | Responsibility |
 |---|---|---|
+| Pre-buy | `lib/prebuy.js`, `lib/prebuy-data.js` | Pure round-trip maths, light and reasons; the data layer resolves names with CoinGecko search and asks Jupiter for buy and sell quotes. |
 | Engine | `lib/egress.js` | Pure functions, no I/O: `estimateExit`, `buildFlags`, `classify`, `analyzeHolding`, `analyzeWallet`, `summarizeTrades`. JSDoc-typed, clock injected for tests. |
 | HTTP client | `lib/cg-client.js` | Only file that knows the API keys. Per-path TTL cache (30 min info/pools on Demo, 60 s on Analyst-primary; 1,500 entries), in-flight de-duplication, automatic Demo→Analyst backup, max 6 concurrent calls, 8 s timeout, one retry on 429/5xx/timeout. |
 | Data layer | `lib/coingecko.js`, `lib/solana-rpc.js` | Composes endpoints into a wallet analysis (Analyst path or Demo path); snapshot fallback for the demo wallet only. |
@@ -184,7 +203,7 @@ flowchart LR
 | Presentation | `app/page.js`, `components/` | Rendering only; no business rules in the UI. |
 
 ### Why it is built this way
-- **Engine as pure functions** so every verdict is unit-tested without the network (`npm test`, 78 tests, including the reveal (biggest real gap, no-gap case, Live quote / Estimate / Sample label) and the snapshot fallback, and including a check that the "sellable at up to 2%" figure really costs 2% under the same model, and that the recorded demo produces all three verdicts and an impostor).
+- **Engine as pure functions** so every verdict is unit-tested without the network (`npm test`, 88 tests, including the reveal (biggest real gap, no-gap case, Live quote / Estimate / Sample label) and the snapshot fallback, and including a check that the "sellable at up to 2%" figure really costs 2% under the same model, and that the recorded demo produces all three verdicts and an impostor).
 - **Credit budget** (Analyst path): one wallet check costs 1 balances call plus 2 calls (info + pools) for each of the 12 largest tokens. Smaller holdings are judged on liquidity alone and labelled as such, which keeps a 100-token whale under ~25 calls. Recent trades are fetched only when a user opens a door.
 - **Caching**: identical calls are served from memory within 60 s while the Analyst plan is primary, and for 5 to 30 minutes per endpoint while the free Demo plan is primary (see the plan table above). Concurrent identical calls share one request, and concurrent identical calls share one request, so a shared link going round doesn't multiply API usage. Live responses are also cached by Vercel's CDN: the demo wallet for 30 min, other wallets for 5 min, token checks and recent sells for 10 min. Non-live responses (snapshot, errors) are `private`.
 - **Rate limits**: our own 30 requests/min per IP protects the key; on a CoinGecko 429 the client waits 1.2 s and retries once, then the UI says so plainly instead of showing a blank screen. The demo wallet always renders, falling back to the recorded snapshot.
@@ -193,7 +212,7 @@ flowchart LR
 
 ## Tests
 ```bash
-npm test   # 78 tests: Action metadata and read-only buttons, OHLCV trend maths, .sol names, exit math, verdict thresholds, quotes, Unknown, crowd math and thresholds, reveal and labels, snapshot fallback, plan switching, cooldowns, cache
+npm test   # 88 tests: check before you buy (round trip, lights, reasons, search ranking, inputs, Blink), Action metadata and read-only buttons, OHLCV trend maths, .sol names, exit math, verdict thresholds, quotes, Unknown, crowd math and thresholds, reveal and labels, snapshot fallback, plan switching, cooldowns, cache
 ```
 
 ## Build log (from 1 December, real git history)

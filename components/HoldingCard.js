@@ -63,7 +63,7 @@ function Trades({ h }) {
 }
 
 /** Two-week trading trend of the main pool (CoinGecko onchain OHLCV): is this door getting narrower? */
-function Trend({ tr }) {
+export function Trend({ tr }) {
   if (!tr) return null;
   const max = Math.max(...tr.days.map((d) => d.vol || 0), 1);
   const ch = tr.volChange;

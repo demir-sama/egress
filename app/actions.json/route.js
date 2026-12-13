@@ -6,6 +6,7 @@ export function GET() {
   return NextResponse.json({
     rules: [
       { pathPattern: "/check", apiPath: "/api/actions/exit-check" },
+      { pathPattern: "/check/**", apiPath: "/api/actions/exit-check" },
       { pathPattern: "/api/actions/**", apiPath: "/api/actions/**" },
     ],
   }, { headers: ACTION_HEADERS });

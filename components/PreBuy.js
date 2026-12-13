@@ -1,0 +1,98 @@
+"use client";
+/** Check before you buy: the form (home and /check pages) and the answer. */
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { HoldingCard, Trend, DataBadge } from "./HoldingCard";
+import { Useful } from "./Results";
+import { usd, pct, whenLabel } from "./format";
+
+const LIGHT = {
+  green: { label: "Green · easy way out", door: "walk" },
+  amber: { label: "Amber · costly way out", door: "squeeze" },
+  red: { label: "Red · hard to get out", door: "stuck" },
+  grey: { label: "Grey · can't tell", door: "unknown" },
+};
+
+/** @param {{ token?: string, amount?: string|number, compact?: boolean }} p */
+export function PreBuyForm({ token = "", amount = "500", compact = false }) {
+  const router = useRouter();
+  const [q, setQ] = useState(token);
+  const [amt, setAmt] = useState(String(amount));
+  const [err, setErr] = useState("");
+  const [pending, start] = useTransition();
+  function go(e) {
+    e.preventDefault();
+    const t = q.trim().replace(/^\$/, "");
+    const n = Number(amt.replace(/[$,\s]/g, ""));
+    if (!t) return setErr("Type a token name, symbol or address.");
+    if (!(n >= 1 && n <= 10_000_000)) return setErr("Enter an amount between $1 and $10,000,000.");
+    setErr("");
+    start(() => router.push("/check/" + encodeURIComponent(t) + "?amount=" + n));
+  }
+  return (
+    <form className={"ask pb-form" + (compact ? " compact" : "")} onSubmit={go} aria-describedby={err ? "pb-err" : undefined}>
+      <div className="pb-field pb-token">
+        <label htmlFor="buy-token">Token</label>
+        <input id="buy-token" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, symbol or address, e.g. BONK" spellCheck={false} autoComplete="off" maxLength={64} />
+      </div>
+      <div className="pb-field pb-amt">
+        <label htmlFor="buy-usd">You'd spend</label>
+        <span className="usd-in"><span aria-hidden="true">$</span><input id="buy-usd" inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value.replace(/[^0-9.,]/g, ""))} /></span>
+      </div>
+      <button className="btn primary pb-go" type="submit" disabled={pending}>{pending ? "Checking…" : "Check the exit"}</button>
+      {err && <p className="status err pb-err" id="pb-err" role="alert">{err}</p>}
+    </form>
+  );
+}
+
+function CopyLink({ href }) {
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try { await navigator.clipboard.writeText(new URL(href, window.location.origin).toString()); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch {}
+  }
+  return <button type="button" className="btn outline sm" onClick={copy}>{copied ? "Link copied" : "Copy link to this check"}</button>;
+}
+
+/** The answer. @param {{ r: any, share: string }} p */
+export function PreBuyResult({ r, share }) {
+  const L = LIGHT[r.light] || LIGHT.grey;
+  const rt = r.roundTrip;
+  const when = whenLabel(r.fetchedAt);
+  const basis = r.source === "snapshot" ? "Sample" : rt?.basis === "quote" ? "Live quotes" : "Estimate";
+  return (
+    <section className={"pb-result light-" + r.light} aria-labelledby="pb-h" id="results">
+      <p className="pb-kicker">Before you buy {usd(r.usd)} of <b>{r.symbol}</b>{r.name && r.name.toLowerCase() !== String(r.symbol).toLowerCase() ? " (" + r.name + ")" : ""}</p>
+      <p className={"pb-light tag-" + L.door}><span className="dot" aria-hidden="true" />{L.label}</p>
+      <h2 id="pb-h" className="pb-line">{r.line || "Egress can't tell what you'd get back for this one."}</h2>
+      {r.note && <p className="rv-fine">{r.note}</p>}
+      {rt && (
+        <dl className="stats pb-stats">
+          <div><dt>You put in</dt><dd><b>{usd(rt.put)}</b></dd></div>
+          <div><dt>You'd get back today</dt><dd><b>about {usd(Math.round(rt.getBack * 100) / 100)}</b><span className="dd-sub">{pct(Math.max(0, rt.lostPct))} gone · buying costs {pct(rt.buyCost)}, selling {pct(rt.sellCost)}</span></dd></div>
+          <div><dt>Biggest buy that's still easy to sell</dt><dd>{r.safeBuy == null ? "None: don't count on selling" : r.safeBuy >= 1e7 ? <b>More than $10M</b> : <b>about {usd(r.safeBuy)}</b>}<span className="dd-sub">You could sell all of it later with under a 2% price drop.</span></dd></div>
+        </dl>
+      )}
+      <h3 className="pb-why-h">Why {L.label.split(" · ")[0].toLowerCase()}?</h3>
+      <ul className="pb-reasons">{r.reasons.map((t, i) => <li key={i}>{t}</li>)}</ul>
+      {r.trend && <Trend tr={{ ...r.trend }} />}
+      <p className="basis-line"><span className={"basis" + (basis === "Live quotes" ? " live" : "")}>{basis}</span> <span className="mini-note">{basis === "Live quotes" ? "Jupiter was asked" + (when ? " at " + when : "") + " what " + usd(r.usd) + " would buy, and what selling those tokens straight back would return." : basis === "Sample" ? "Saved real data, not today's price." : "Worked out" + (when ? " at " + when : "") + " from how much money sits in its trading pools. No live quote came back."}</span></p>
+      {r.matches?.length > 1 && (
+        <p className="mini-note pb-matches">Not the one you meant? {r.matches.slice(1).map((m, i) => <span key={m.mint}>{i > 0 ? ", " : ""}<a href={"/check/" + m.mint + "?amount=" + r.usd}>{m.symbol}{m.name && m.name !== m.symbol ? " (" + m.name + ")" : ""}</a></span>)}. Always compare the address with the project's own site.</p>
+      )}
+      <p className="cb-actions">
+        <CopyLink href={share} />
+        <a className="btn ghost sm" href={"/api/card?buy=" + r.mint + "&usd=" + r.usd} target="_blank" rel="noreferrer">Share card</a>
+      </p>
+      {r.holding && (
+        <details className="tc-toggle pb-proof">
+          <summary>See the proof: pools, holders, buyers</summary>
+          <p className="mini-note">The same exit check Egress runs on wallets, for the tokens your {usd(r.usd)} would buy.</p>
+          <HoldingCard h={r.holding} i={0} defaultOpen />
+        </details>
+      )}
+      <p className="mint">Token address <code>{r.mint}</code></p>
+      <DataBadge />
+      <Useful where="prebuy" />
+    </section>
+  );
+}
