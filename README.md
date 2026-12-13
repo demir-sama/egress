@@ -14,7 +14,7 @@ git clone https://github.com/demir-sama/egress && cd egress
 cp .env.example .env.local   # optional: add CG_DEMO_KEY (free CoinGecko Demo key). With no key the demo wallet runs on the recorded sample
 npm install
 npm run dev                  # open http://localhost:3000, type BONK and $500, press "Check the exit" (or open /check/demo?amount=2000)
-npm test                     # 116 unit tests, no network
+npm test                     # 125 unit tests, no network
 npm i --no-save playwright && npx playwright install chromium
 BASE_URL=http://localhost:3000 npm run test:e2e   # browser smoke test: check before you buy, share link, demo token, reveal, Why?, 390 px, Blink
 ```
@@ -93,6 +93,13 @@ Exit Gap = shown value (CoinGecko price × balance, every holding over $1) − e
 ### Sell simulator
 `GET /api/ladder?token=&custom=` prices $100, $500, $1k, $5k, $10k and a custom amount with read-only Jupiter sell quotes (two at a time, 60 s cache, no more quotes after a 429). Each size shows its execution shortfall and Jupiter price impact, or the estimated pool impact when no quote came back, with a recovery-vs-size chart. Pool-drop scenarios and an entry price are labelled hypothetical.
 
+### Exit health history (daily snapshots)
+- **Watch a token, no account:** "Watch this token" on any token check or wallet card. Your list stays in the browser; `POST /api/watch {mint}` adds the mint to a shared daily list in Neon (`watched_tokens`, capped at 150; only the token address is stored) and records a first snapshot straight away.
+- **Daily job:** four Vercel Cron entries in `vercel.json` call `/api/cron/snapshot?shard=0..3` once a day (01:00–04:00 UTC, about ±1 h on Hobby). The route requires `Authorization: Bearer $CRON_SECRET` (Vercel sends it). Each check stores price, liquidity, 24 h volume, the verdict for a $1,000 sale and the cost of selling $100/$1k/$10k in `exit_snapshots`, each under its own name (execution shortfall + Jupiter price impact, or estimated pool impact, or no route). Jupiter quotes are paced about one a second.
+- **History page** `/history/<mint>` (`GET /api/history`): "Is the exit getting easier or harder?" charts the recorded cost per size and lists verdict changes. Trends compare the latest check with the earliest one that used the same measurement (`lib/history.js`, unit-tested).
+- **Backfill:** past daily volume and price from CoinGecko onchain OHLCV (`/pools/{pool}/ohlcv/day`), labelled backfill and trading activity, never drawn as Egress snapshots.
+- **Alerts:** in the app only (token watch panel on the home page). The app says plainly that checks run about once a day.
+
 ## How Solana is used
 - Solana onchain data: SPL token balances, pools on Solana DEXes, token mint and freeze authorities.
 - Live quotes from Jupiter, Solana's swap aggregator (read-only): USDC → token for the buy and token → USDC for the sale.
@@ -106,6 +113,7 @@ Exit Gap = shown value (CoinGecko price × balance, every holding over $1) − e
 cp .env.example .env   # add COINGECKO_API_KEY (Analyst key) and CG_DEMO_KEY (free Demo key); the schedule below picks which is primary
 npm install
 npm run dev            # http://localhost:3000, or /?demo=1 for the demo wallet
+# optional, for exit history: DATABASE_URL (Neon) and CRON_SECRET (any long random value)
 ```
 With no key or if the API fails, the demo wallet falls back to a **recorded snapshot** of real API responses (`data/seed.json`, captured 13 Dec 2026), labelled in the UI. Nothing in it is hand-edited. The demo wallet is a public Solana wallet (9rSG…AwF, a regular system-owned account with 8 holdings); re-record the sample with `node scripts/record-seed.mjs <wallet>` followed by `node scripts/record-crowd.mjs`.
 
@@ -224,7 +232,7 @@ flowchart LR
 
 ## Tests
 ```bash
-npm test   # 88 tests: check before you buy (round trip, lights, reasons, search ranking, inputs, Blink), Action metadata and read-only buttons, OHLCV trend maths, .sol names, exit math, verdict thresholds, quotes, Unknown, crowd math and thresholds, reveal and labels, snapshot fallback, plan switching, cooldowns, cache
+npm test   # 125 tests: exit health history (trends compare like with like, alerts, backfill, shards, cron schedule), the three measurements, sell simulator, recoverable rule, check before you buy (round trip, lights, reasons, search ranking, inputs, Blink), Action metadata and read-only buttons, OHLCV trend maths, .sol names, exit math, verdict thresholds, quotes, Unknown, crowd math and thresholds, reveal and labels, snapshot fallback, plan switching, cooldowns, cache
 ```
 
 ## Build log (from 1 December, real git history)

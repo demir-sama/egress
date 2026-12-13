@@ -5,6 +5,7 @@ import { usd, pct, LABEL, short, PLAIN, FLAG_PLAIN } from "./format";
 import { plainReason, nextStep } from "../lib/plain.js";
 import { Counted } from "./ExitGap";
 import { Ladder } from "./Ladder";
+import { TokenWatchButton } from "./TokenWatch";
 
 export function Door({ verdict, open, delay = 0 }) {
   const target = verdict === "unknown" ? 30 : verdict === "stuck" ? 6 : verdict === "squeeze" ? Math.max(22, Math.min(55, open * 70)) : 82;
@@ -64,7 +65,7 @@ function Trades({ h }) {
   );
 }
 
-/** Two-week trading trend of the main pool (CoinGecko onchain OHLCV): is this door getting narrower? */
+/** Two-week trading activity of the main pool (CoinGecko onchain OHLCV). Activity, not exit cost: see the exit history for that. */
 export function Trend({ tr }) {
   if (!tr) return null;
   const max = Math.max(...tr.days.map((d) => d.vol || 0), 1);
@@ -72,7 +73,7 @@ export function Trend({ tr }) {
   const dir = ch == null ? "" : Math.abs(ch) < 0.1 ? "about the same as" : ch < 0 ? Math.round(-ch * 100) + "% less than" : Math.round(ch * 100) + "% more than";
   return (
     <div className="trend">
-      <div className="mini-k">Is this door getting narrower?{tr.pool ? " · " + tr.pool : ""}</div>
+      <div className="mini-k">Trading activity, last two weeks{tr.pool ? " · " + tr.pool : ""}</div>
       <p className="trend-line">
         Last 7 days: about <b>{usd(tr.lastVol)}</b> traded a day{dir ? <>, {ch != null && ch <= -0.1 ? <b className="t-down">{dir}</b> : dir} the week before</> : ""}.
         {tr.priceChange != null && <> Price {tr.priceChange >= 0 ? "up" : "down"} {pct(Math.abs(tr.priceChange))} in 7 days.</>}
@@ -191,6 +192,7 @@ export function HoldingCard({ h, d, i, defaultOpen, noLadder }) {
           </dl>
           <p className="plain">{PLAIN.impact}</p>
           <QuoteCompare h={h} />
+          {h.tokenType !== "native" && <TokenWatchButton mint={h.address} symbol={h.symbol} />}
           {!noLadder && h.priceUsd > 0 && <Ladder token={h.tokenType === "native" ? "SOL" : h.address} custom={Math.min(1e7, h.value)} auto={false} what="your whole balance" />}
           <Crowd h={h} />
           <Holders h={h} />

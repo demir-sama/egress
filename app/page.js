@@ -8,6 +8,7 @@ import { PreBuyForm } from "../components/PreBuy";
 import { short, usd, PLAIN } from "../components/format";
 import { SiteHeader, SiteFooter } from "../components/SiteChrome";
 import { Watchlist } from "../components/Watchlist";
+import { TokenWatchlist } from "../components/TokenWatch";
 import { readSnap, writeSnap, addMany, readWatch } from "../components/watch-store";
 import { snapshotOf, diffSnapshots, parseWatchParam } from "../lib/watch";
 import { connectWallet, isMobileUA, deepLinks, INSTALL_LINKS } from "../lib/wallet-connect";
@@ -180,6 +181,7 @@ export default function Home() {
       {state.status === "done" && state.data && <Results d={state.data} openSym={openSym} isDemo={state.demo} onDemo={demo} diff={diff} refreshing={refreshing} />}
 
       <Watchlist defaultOpen={incoming.length > 0} onOpen={(a) => { setAddress(a); run("address=" + a, "that wallet"); }} />
+      <TokenWatchlist />
 
       <section className="plain-words" aria-labelledby="pw-h">
         <h2 id="pw-h">In plain English</h2>

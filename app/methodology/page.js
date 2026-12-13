@@ -50,6 +50,11 @@ export default function Methodology() {
           <tr><td><b>Estimated pool impact</b></td><td>The constant-product model V ÷ (T + V), with T = half the token's total pool liquidity.</td><td><b>Drives the verdict only when no live quote exists</b>, and is the estimated part of the Exit Gap. Red flags (no route, impostor, honeypot, freeze on an unlisted token, under $1,000 liquidity) override both.</td></tr>
         </tbody>
       </table>
+      <h2 id="history">Exit health history</h2>
+      <p><b>Recorded by Egress.</b> Egress's server checks each watched token about once a day (Vercel Cron, four daily jobs, give or take an hour on the free plan). It is not real-time. Each check stores the token's price, pool liquidity, 24 h volume, the verdict for a $1,000 sale, and the cost of selling $100, $1k and $10k, each under its own name: execution shortfall when Jupiter quoted it (with Jupiter price impact kept beside it for comparison), estimated pool impact when it didn't, or no route.</p>
+      <p><b>Easier or harder.</b> The trend compares the latest check with the earliest check that used the same measurement at the same size. An execution shortfall is never compared with an estimated pool impact, and Jupiter price impact never drives the trend. A move under 0.25 points counts as steady. Losing a Jupiter route counts as harder; finding one as easier.</p>
+      <p><b>Backfill.</b> Past daily volume and price for the main pool come from CoinGecko onchain OHLCV and are labelled backfill. They show trading activity, not exit cost, and are never drawn as Egress snapshots.</p>
+      <p><b>Watching.</b> Anyone can watch a token without an account. The list lives in your browser; the shared daily list stores only the token address (up to 150 tokens). Alerts show in the app when you come back: no emails or push messages.</p>
       <h2 id="exit-gap">Exit Gap and recoverable value</h2>
       <p>Exit Gap = the value wallets show (CoinGecko price × balance) − the estimated recoverable value. One rule decides what each token adds to the recoverable total, everywhere in Egress:</p>
       <ol>

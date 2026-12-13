@@ -29,7 +29,7 @@ export function ProsePage({ title, lede, children }) {
     <main>
       <SiteHeader />
       <article className="prose">
-        <h1>{title}</h1>
+        {title && <h1>{title}</h1>}
         {lede && <p className="lede">{lede}</p>}
         {children}
       </article>

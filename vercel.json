@@ -1,0 +1,20 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/snapshot?shard=0",
+      "schedule": "0 1 * * *"
+    },
+    {
+      "path": "/api/cron/snapshot?shard=1",
+      "schedule": "0 2 * * *"
+    },
+    {
+      "path": "/api/cron/snapshot?shard=2",
+      "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/cron/snapshot?shard=3",
+      "schedule": "0 4 * * *"
+    }
+  ]
+}
