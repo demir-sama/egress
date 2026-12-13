@@ -149,7 +149,7 @@ export default function Home() {
             <nav className="ex-chips" aria-label="One-click examples, $1,000 each">
               <span className="ex-chips-k" aria-hidden="true">Try:</span>
               {EXAMPLES.map((x) => (
-                <Link key={x.sym} className={"ex-chip ex-" + x.door} href={"/check/" + x.q + "?amount=1000"} aria-label={"Check " + x.sym + " with $1,000, an example of a " + x.light + " light"}>
+                <Link key={x.sym} className={"ex-chip ex-" + x.door} href={"/check/" + x.q + "?amount=1000"} aria-label={"Check " + x.sym + " with $1,000, an example of " + (x.light === "Amber" ? "an " : "a ") + x.light.toLowerCase() + " light"}>
                   <span className="dot" aria-hidden="true" />{x.sym}<span className="ex-chip-l">{x.light}</span>
                 </Link>
               ))}
