@@ -67,7 +67,7 @@ export function PreBuyResult({ r, share }) {
   return (
     <section className={"pb-result light-" + r.light} aria-labelledby="pb-h" id="results">
       <p className="pb-kicker">Before you buy {usd(r.usd)} of <b>{r.symbol}</b>{r.name && r.name.toLowerCase() !== String(r.symbol).toLowerCase() ? " (" + r.name + ")" : ""}</p>
-      <p className={"pb-light tag-" + L.door}><span className="dot" aria-hidden="true" />{L.label}</p>
+      <p className={"pb-light tag-" + L.door}><span className="dot" aria-hidden="true" />{L.label}<span className="pb-scope">Round trip: buy, then sell</span></p>
       <h2 id="pb-h" className="pb-line">{r.line || "Egress can't tell what you'd get back for this one."}</h2>
       {r.note && <p className="rv-fine">{r.note}</p>}
       {r.priceNote && <p className="rv-fine">{r.priceNote}</p>}
@@ -95,6 +95,7 @@ export function PreBuyResult({ r, share }) {
         <details className="tc-toggle pb-proof">
           <summary>See the proof: pools, holders, buyers</summary>
           <p className="mini-note">The same exit check Egress runs on wallets, for the tokens your {usd(r.usd)} would buy.</p>
+          <p className="mini-note pb-scope-note"><b>Light vs door.</b> The light above covers the whole round trip: the cost of buying plus the cost of selling. The door on this card covers selling only (what you'd hold, sold today). So a cheap sale can still sit under an amber light when buying costs more.</p>
           <HoldingCard h={r.holding} i={0} defaultOpen noLadder />
         </details>
       )}

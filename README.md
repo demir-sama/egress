@@ -14,7 +14,7 @@ git clone https://github.com/demir-sama/egress && cd egress
 cp .env.example .env.local   # optional: add CG_DEMO_KEY (free CoinGecko Demo key). With no key the demo wallet runs on the recorded sample
 npm install
 npm run dev                  # open http://localhost:3000, type BONK and $500, press "Check the exit" (or open /check/demo?amount=2000)
-npm test                     # 135 unit tests, no network
+npm test                     # 138 unit tests, no network
 npm i --no-save playwright && npx playwright install chromium
 BASE_URL=http://localhost:3000 npm run test:e2e   # browser smoke test: check before you buy, share link, demo token, reveal, Why?, 390 px, Blink
 ```
@@ -54,6 +54,28 @@ People find out a token is hard to sell *after* they buy it. Wallets show what a
 ## Solution
 Ask before you buy: put in $V, and what would you get back if you sold today? Then, for what you already hold, one question, one screen: can you leave? Each holding gets a plain-language verdict with the reason, and a detail panel with the numbers behind it.
 
+## How it works
+1. **Resolve.** A token name, symbol or address goes through CoinGecko's onchain search; a wallet or .sol name is read through CoinGecko's wallet balances (or Solana RPC on the free plan).
+2. **Ask the market.** For each token: CoinGecko token info and pools (price, liquidity, authorities, holders, verification), then read-only Jupiter quotes for the sale (and the buy, before you buy).
+3. **Measure.** Execution shortfall from the quote against CoinGecko's price; estimated pool impact only when no quote exists; Jupiter's own price impact shown beside it for comparison.
+4. **Judge.** One pure engine (`lib/egress.js`) turns the numbers into a door (Open, Narrow, Jammed, Unknown) or a light (green, amber, red, grey), and `lib/evidence.js` lists every signal with its threshold, source and result, marking the row that decided.
+5. **Add up.** `lib/recoverable.js` applies one rule per holding, so shown = recoverable + Exit Gap + price uncertain to the cent.
+6. **Remember.** Watched tokens get a daily snapshot (Vercel Cron to Neon Postgres), and the history page says whether the exit is getting easier or harder.
+
+## Where each number comes from
+| Data point | Provider |
+|---|---|
+| Token price (the reference value) | CoinGecko onchain token price; deepest-pool price when CoinGecko has none (labelled) |
+| Pool liquidity, 24 h volume, pool age, pool price | CoinGecko onchain pools |
+| Mint and freeze authority, honeypot flag, holder shares, verification | CoinGecko onchain token info |
+| Wallet holdings and values | CoinGecko onchain wallet balances (Analyst); Solana RPC balances priced by CoinGecko (Demo) |
+| Recent trades and the crowd check | CoinGecko onchain pool trades |
+| Two-week trading trend and history backfill | CoinGecko onchain OHLCV |
+| Sale and buy proceeds, Jupiter price impact | Jupiter quote API, keyless, read-only |
+| Estimated pool impact | Egress model, V ÷ (T + V), from CoinGecko liquidity |
+| Daily exit snapshots | Egress, stored in Neon Postgres |
+| .sol names | Solana Name Service |
+
 ## How CoinGecko API is used
 All data is server-side from the CoinGecko API. Endpoints below work on the free Demo plan except where marked Analyst-only (used for the backup path):
 - (Analyst-only) `GET /onchain/wallets/{address}/balances?networks=solana`: holdings, USD value and each token's total reserve in USD.
@@ -88,7 +110,11 @@ For the 10 largest holdings the server asks Jupiter's keyless quote API (`GET ht
 Red flags (no route, impostor, honeypot, freeze on an unlisted token, under $1,000 liquidity) override all three. `measuresOf()` in `lib/egress.js` returns them as separate fields, and tests keep them apart.
 
 ### Exit Gap (summary math)
-Exit Gap = shown value (CoinGecko price × balance, every holding over $1) − estimated recoverable value. Recoverable counts a live quote's proceeds, else the estimate for Open and Narrow doors; Jammed doors without a quote, blocked doors and Unknown doors count $0 (`lib/recoverable.js`). The gap splits exactly into execution shortfall + estimated pool impact + no way out + can't verify.
+Exit Gap = shown value (CoinGecko price × balance, every holding over $1) − estimated recoverable value − price uncertain. Recoverable counts a live quote's proceeds, else the estimate for Open and Narrow doors; Jammed doors without a quote, blocked doors and Unknown doors count $0 (`lib/recoverable.js`). The gap splits exactly into execution shortfall + estimated pool impact + no way out + can't verify.
+
+**Price uncertain.** When a token's reference price is disputed (see below), Egress doesn't show a firm dollar shortfall for it. A live quote's USDC proceeds still count as recoverable; the rest of its shown value goes into a separate **price uncertain** amount, hatched in the bar and kept out of the Exit Gap headline. So shown = recoverable + Exit Gap + price uncertain, exactly (unit-tested).
+
+**Which row decides.** Most severe first, then most explanatory: a red flag (no route, impostor, honeypot, freeze on an unlisted token, under $1,000 in pools), then the sale cost if over 2%, then the first amber signal in this order: reference price uncertain, freeze, mint, young pool, almost no trading, holder concentration, few traders. Reference-price uncertainty comes before concentration because it changes how every dollar on the card should be read (`AMBER_ORDER` in `lib/egress.js`; the same order picks the plain reason).
 
 ### Sell simulator
 `GET /api/ladder?token=&custom=` prices $100, $500, $1k, $5k, $10k and a custom amount with read-only Jupiter sell quotes (two at a time, 60 s cache, no more quotes after a 429). Each size shows its execution shortfall and Jupiter price impact, or the estimated pool impact when no quote came back, with a recovery-vs-size chart. Pool-drop scenarios and an entry price are labelled hypothetical.
@@ -170,10 +196,18 @@ Roughly 10,000 credits cover 330 to 590 cold wallet checks, or about 2,500 cold 
 
 Set `CG_DEMO_KEY` (free Demo key) and `COINGECKO_API_KEY` (Analyst key). The schedule above decides which is primary.
 
+## Limits
+- **Estimates, not guarantees.** A quote is a price for that moment; the sale itself can pay differently. Egress never trades.
+- **Disputed prices stay disputed.** When CoinGecko's token price and the pools disagree (Stimmy on 13 Dec: deepest pool $0.000287, a real buy implies about $0.0000047), Egress sets the value aside as price uncertain instead of picking a number.
+- **Missing authority data** shows Missing and lowers confidence (CBUCKS: freeze and mint not returned on 13 Dec).
+- **Holders are shares only.** CoinGecko doesn't return top-holder addresses, so they can't be linked to Solscan; pool, token and crowd wallets are linked.
+- **History is young.** Daily snapshots started on 13 Dec 2026 (about one point per token so far); older days are OHLCV backfill, labelled as trading activity.
+- **Coverage.** Quotes for the 10 largest holdings, safety checks for the 12 largest (8 on the free plan), holdings under $1 skipped, at most 100 per wallet.
+- **Keyless Jupiter.** Rate-limited; on a 429 Egress falls back to the labelled estimate.
+
 ## Not included (and why)
 - **Email alerts**: free senders (for example Resend's free tier) need a verified sender domain to email arbitrary users, and Egress has no domain yet. Browser notifications are used instead.
 - **Background push** while the app is closed: needs a push subscription store and a scheduler; Vercel Hobby cron runs once a day. Planned once there is a domain and a database.
-- **Solana Action / Blink**: not shipped, because it could not be verified end to end in a Blink client.
 
 ## Screens
 All screens were captured from the live app (https://egress-exit.vercel.app) with live CoinGecko data on 13 Dec 2026, about 15:00 WAT, in the current dark design.
@@ -216,11 +250,20 @@ flowchart LR
   PB --> D
   PB --> PE[lib/prebuy.js<br/>pure: round trip, light, reasons]
   PE --> E
+  E --> EV[lib/evidence.js<br/>signals, thresholds, deciding row, Solscan links]
+  E --> RC[lib/recoverable.js<br/>recoverable, Exit Gap parts, price uncertain]
+  R -->|GET /api/ladder| LD[app/api/ladder<br/>sell simulator] --> JP
+  R -->|POST /api/watch, GET /api/history| HI[app/api/watch, app/api/history<br/>lib/history.js trends]
+  CRON[Vercel Cron, 4 shards daily<br/>Bearer CRON_SECRET] --> SN[app/api/cron/snapshot] --> PB
+  SN --> NEON[(Neon Postgres<br/>watched_tokens, exit_snapshots)]
+  HI --> NEON
 ```
 
 | Layer | File | Responsibility |
 |---|---|---|
 | Pre-buy | `lib/prebuy.js`, `lib/prebuy-data.js` | Pure round-trip maths, light and reasons; the data layer resolves names with CoinGecko search and asks Jupiter for buy and sell quotes. |
+| Evidence and totals | `lib/evidence.js`, `lib/recoverable.js` | Evidence rows, the deciding-row rule and Solscan links; one recoverable rule and the exact Exit Gap split, with the price-uncertain bucket. |
+| History | `lib/history.js`, `lib/db.js`, `app/api/cron/snapshot` | Daily snapshots in Neon over HTTP SQL, like-for-like trends, sharded cron behind a constant-time secret check. |
 | Engine | `lib/egress.js` | Pure functions, no I/O: `estimateExit`, `buildFlags`, `classify`, `analyzeHolding`, `analyzeWallet`, `summarizeTrades`. JSDoc-typed, clock injected for tests. |
 | HTTP client | `lib/cg-client.js` | Only file that knows the API keys. Per-path TTL cache (30 min info/pools on Demo, 60 s on Analyst-primary; 1,500 entries), in-flight de-duplication, automatic Demo→Analyst backup, max 6 concurrent calls, 8 s timeout, one retry on 429/5xx/timeout. |
 | Data layer | `lib/coingecko.js`, `lib/solana-rpc.js` | Composes endpoints into a wallet analysis (Analyst path or Demo path); snapshot fallback for the demo wallet only. |
@@ -230,16 +273,16 @@ flowchart LR
 | Presentation | `app/page.js`, `components/` | Rendering only; no business rules in the UI. |
 
 ### Why it is built this way
-- **Engine as pure functions** so every verdict is unit-tested without the network (`npm test`, 88 tests, including the reveal (biggest real gap, no-gap case, Live quote / Estimate / Sample label) and the snapshot fallback, and including a check that the "sellable at up to 2%" figure really costs 2% under the same model, and that the recorded demo produces all three verdicts and an impostor).
+- **Engine as pure functions** so every verdict is unit-tested without the network (`npm test`, 138 tests, including the reveal (biggest real gap, no-gap case, Live quote / Estimate / Sample label) and the snapshot fallback, and including a check that the "sellable at up to 2%" figure really costs 2% under the same model, and that the recorded demo produces all three verdicts and an impostor).
 - **Credit budget** (Analyst path): one wallet check costs 1 balances call plus 2 calls (info + pools) for each of the 12 largest tokens. Smaller holdings are judged on liquidity alone and labelled as such, which keeps a 100-token whale under ~25 calls. Recent trades are fetched only when a user opens a door.
-- **Caching**: identical calls are served from memory within 60 s while the Analyst plan is primary, and for 5 to 30 minutes per endpoint while the free Demo plan is primary (see the plan table above). Concurrent identical calls share one request, and concurrent identical calls share one request, so a shared link going round doesn't multiply API usage. Live responses are also cached by Vercel's CDN: the demo wallet for 30 min, other wallets for 5 min, token checks and recent sells for 10 min. Non-live responses (snapshot, errors) are `private`.
+- **Caching**: identical calls are served from memory within 60 s while the Analyst plan is primary, and for 5 to 30 minutes per endpoint while the free Demo plan is primary (see the plan table above). Concurrent identical calls share one request, so a shared link going round doesn't multiply API usage. Live responses are also cached by Vercel's CDN: the demo wallet for 30 min, other wallets for 5 min, token checks and recent sells for 10 min. Non-live responses (snapshot, errors) are `private`.
 - **Rate limits**: our own 30 requests/min per IP protects the key; on a CoinGecko 429 the client waits 1.2 s and retries once, then the UI says so plainly instead of showing a blank screen. The demo wallet always renders, falling back to the recorded snapshot.
 - **Thresholds** (`THRESHOLDS` in the engine): open under 2%, jammed over 10% (execution shortfall with a quote, estimated pool impact without) or under $1,000 liquidity. Freeze/mint authority and holder concentration are shown as info, not blockers, for established assets (≥ $5M liquidity and verified or listed on CoinGecko) so real USDC is not called stuck.
 - **Secrets**: the keys live only in a Vercel environment variable and `.env` (gitignored); `.env.example` ships empty.
 
 ## Tests
 ```bash
-npm test   # 135 tests: evidence rows (missing never passes, thin never malicious, one deciding row), deep-and-widely-traded rule, reference-price disputes, one token-check engine, exit health history (trends compare like with like, alerts, backfill, shards, cron schedule), the three measurements, sell simulator, recoverable rule, check before you buy (round trip, lights, reasons, search ranking, inputs, Blink), Action metadata and read-only buttons, OHLCV trend maths, .sol names, exit math, verdict thresholds, quotes, Unknown, crowd math and thresholds, reveal and labels, snapshot fallback, plan switching, cooldowns, cache
+npm test   # 138 tests: price-uncertain bucket (shown = recoverable + gap + uncertain), deciding-row order, evidence rows (missing never passes, thin never malicious, one deciding row), deep-and-widely-traded rule, reference-price disputes, one token-check engine, exit health history (trends compare like with like, alerts, backfill, shards, cron schedule), the three measurements, sell simulator, recoverable rule, check before you buy (round trip, lights, reasons, search ranking, inputs, Blink), Action metadata and read-only buttons, OHLCV trend maths, .sol names, exit math, verdict thresholds, quotes, Unknown, crowd math and thresholds, reveal and labels, snapshot fallback, plan switching, cooldowns, cache
 ```
 
 ## Build log (from 1 December, real git history)

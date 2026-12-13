@@ -41,8 +41,9 @@ export function ExitGap({ d }) {
     ["pool", "Estimated pool impact", g.split.poolImpact],
     ["nox", "No way out", g.split.noExit],
     ["unv", "Can't verify", g.split.unverified],
+    ["unc", "Price uncertain (set aside)", g.priceUncertain || 0],
   ];
-  const aria = "Of " + usd(D) + " shown, about " + usd(g.recoverable) + " is recoverable, " + usd(g.split.shortfall) + " is execution shortfall on live quotes, " + usd(g.split.poolImpact) + " is estimated pool impact, " + usd(g.split.noExit) + " has no way out and " + usd(g.split.unverified) + " can't be verified.";
+  const aria = "Of " + usd(D) + " shown, about " + usd(g.recoverable) + " is recoverable, " + usd(g.split.shortfall) + " is execution shortfall on live quotes, " + usd(g.split.poolImpact) + " is estimated pool impact, " + usd(g.split.noExit) + " has no way out, " + usd(g.split.unverified) + " can't be verified" + (g.priceUncertain > 0 ? ", and " + usd(g.priceUncertain) + " is set aside because its price is disputed" : "") + ".";
   return (
     <section className="gap" aria-labelledby="gap-h">
       <div className="gap-top">
@@ -58,6 +59,7 @@ export function ExitGap({ d }) {
         <dl className="gap-side">
           <div><dt>Shown in wallets</dt><dd className="num">{usd(D)}</dd></div>
           <div><dt>Exit Gap</dt><dd className="num gap-neg">{g.gap >= 0.005 ? "−" + usd(g.gap) : "$0"} <span className="dd-sub">{pct(g.gapShare)} of the shown value</span></dd></div>
+          {g.priceUncertain > 0.005 && <div><dt>Price uncertain</dt><dd className="num">{usd(g.priceUncertain)} <span className="dd-sub">set aside: CoinGecko prices disagree, so not counted in the Exit Gap</span></dd></div>}
           <div><dt>Exit efficiency</dt><dd className="num">{g.efficiency == null ? "Unknown" : Math.round(g.efficiency * 100) + "%"}</dd></div>
         </dl>
       </div>
@@ -65,7 +67,7 @@ export function ExitGap({ d }) {
         {parts.map(([k, , v]) => v > 0 ? <span key={k} className={"seg seg-" + k} style={{ width: w(v) + "%" }} /> : null)}
       </div>
       <ul className="gap-legend">
-        {parts.map(([k, label, v]) => <li key={k}><i className={"seg-" + k} aria-hidden="true" />{label} <b className="num">{usd(v)}</b></li>)}
+        {parts.filter(([k, , v]) => k !== "unc" || v > 0).map(([k, label, v]) => <li key={k}><i className={"seg-" + k} aria-hidden="true" />{label} <b className="num">{usd(v)}</b></li>)}
       </ul>
       <p className="gap-risk"><b className="num">{usd(g.exposure.atRisk)}</b> ({pct(g.exposure.atRiskShare)}) sits in Narrow or Jammed tokens: {usd(g.exposure.narrow)} narrow, {usd(g.exposure.jammed)} jammed.</p>
       <p className="counts">
@@ -100,7 +102,7 @@ export function ExitGap({ d }) {
           <li><b>No way out:</b> no sell route, an impostor ticker, a honeypot flag or a freeze on an unlisted token counts $0.</li>
           <li><b>Can't verify:</b> no liquidity figure and no quote counts $0 and is shown separately. Missing data is never treated as safe.</li>
         </ol>
-        <p>Exit Gap = shown value − recoverable value. It splits exactly into the four parts in the bar. Jupiter price impact is shown on each card next to the execution shortfall, but it is not used in these totals. <a href="/methodology#exit-gap">Method</a></p>
+        <p>Exit Gap = shown value − recoverable value − price uncertain. It splits exactly into the four parts in the bar. Tokens whose reference price is disputed keep any live-quote proceeds in recoverable; the rest of their shown value is set aside as price uncertain, so shown = recoverable + Exit Gap + price uncertain. Jupiter price impact is shown on each card next to the execution shortfall, but it is not used in these totals. <a href="/methodology#exit-gap">Method</a></p>
       </details>
     </section>
   );

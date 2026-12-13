@@ -114,8 +114,8 @@ h1 em{font-style:normal;color:var(--open)}
 
 /* door cards: verdict, one reason, one next step */
 .grid{display:grid;align-items:start;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:var(--s3)}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;animation:rise .4s both ease-out}
-@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;animation:rise .24s both cubic-bezier(.2,.8,.2,1)}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}}
 .card-main{display:grid;grid-template-columns:104px 1fr;gap:var(--s2);padding:var(--s3);width:100%}
 .door{width:104px;height:80px}
 .wall{stroke:var(--ink-2);stroke-width:4;fill:none;stroke-linecap:square}.jamb{fill:var(--ink-2)}
@@ -165,7 +165,7 @@ dl{margin:0;display:grid;gap:10px}dl div{display:flex;justify-content:space-betw
 .cv{font-size:13px;font-weight:700;padding:2px 8px;border-radius:6px;border:1px solid currentColor;margin-right:8px}.cv-packed{color:var(--open)}.cv-party,.cv-empty{color:var(--narrow)}
 .crowd-stats{margin-bottom:var(--s2)}
 .floor{list-style:none;margin:0;padding:var(--s2);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:84px}
-.floor li{display:flex;animation:pop .4s both ease-out}@keyframes pop{from{opacity:0;transform:scale(.5)}}
+.floor li{display:flex;animation:pop .22s both cubic-bezier(.2,.8,.2,1)}@keyframes pop{from{opacity:0;transform:scale(.9)}}
 .dot{display:block;border-radius:50%}.dot:hover{transform:scale(1.15)}.dot:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .dot-buy,.bar-legend i.dot-buy{background:var(--open)}.dot-sell,.bar-legend i.dot-sell{background:var(--jam)}.dot-both,.bar-legend i.dot-both{background:var(--narrow)}
 .bar-legend i.dot-buy,.bar-legend i.dot-sell,.bar-legend i.dot-both{border-radius:50%}
@@ -307,7 +307,7 @@ dl{margin:0;display:grid;gap:10px}dl div{display:flex;justify-content:space-betw
 .gap-eyebrow{margin:0;font-size:14px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
 .gap-figs{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:var(--s3);margin-top:var(--s2);align-items:end}
 .gap-k{margin:0;color:var(--ink-2);font-size:15px;font-weight:600}
-.gap-big{margin:4px 0 0;font-size:clamp(44px,7vw,72px);line-height:1;font-weight:800;letter-spacing:-.02em;color:var(--open)}
+.gap-big{margin:4px 0 0;font-size:clamp(44px,7vw,72px);line-height:1;font-weight:800;letter-spacing:-.025em;color:var(--ink);font-variant-numeric:tabular-nums}
 .gap-sub{margin:var(--s1) 0 0;color:var(--ink-2);font-size:14px;max-width:44ch}
 .gap-side{margin:0;display:grid;gap:10px}
 .gap-side>div{display:flex;justify-content:space-between;gap:12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
@@ -407,8 +407,7 @@ dl{margin:0;display:grid;gap:10px}dl div{display:flex;justify-content:space-betw
 .evidence{margin:var(--s2) 0}
 .ev-list{list-style:none;padding:0;margin:var(--s1) 0;display:grid;gap:8px}
 .ev{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--surface);min-width:0}
-.ev-drives{border-color:var(--edge);box-shadow:inset 3px 0 0 var(--ink-2)}
-.ev-red{box-shadow:inset 3px 0 0 var(--jam)}.ev-amber{box-shadow:inset 3px 0 0 var(--narrow)}
+.ev-drives{border-color:var(--edge);background:var(--surface-2)}
 .ev-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
 .ev-chip{font-size:12px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);color:var(--ink-2)}
 .ev-chip-red{color:var(--jam);border-color:var(--jam)}.ev-chip-amber{color:var(--narrow);border-color:var(--narrow)}.ev-chip-pass{color:var(--open);border-color:var(--open)}.ev-chip-missing{border-style:dashed}
@@ -416,3 +415,15 @@ dl{margin:0;display:grid;gap:10px}dl div{display:flex;justify-content:space-betw
 .ev-meta{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px;color:var(--ink-2)}
 .ev-note{margin:4px 0 0;font-size:13px;color:var(--ink-2)}
 .t-wrap{overflow-x:auto;max-width:100%}
+.seg-unc{background:repeating-linear-gradient(-45deg,var(--ink-2) 0 2px,var(--surface-2) 2px 7px)}
+.pb-scope{display:block;font-size:13px;font-weight:500;letter-spacing:.01em;color:var(--ink-2);margin-top:2px}
+.pb-scope-note{margin:var(--s1) 0}
+
+/* M5 polish: tabular figures, press feedback, visible focus, quieter motion */
+.num,.gap-side dd,.ev-val,.hist table td{font-variant-numeric:tabular-nums}
+.btn{transition:transform .12s cubic-bezier(.2,.8,.2,1),background-color .15s ease,border-color .15s ease}
+.btn:active:not(:disabled){transform:scale(.97)}
+:where(a,button,summary,input,select,[tabindex]):focus-visible{outline:2px solid var(--open);outline-offset:2px;border-radius:6px}
+.gap-k{letter-spacing:.02em}
+.gap-big{text-wrap:balance}
+@media (max-width:560px){.gap-side>div{flex-direction:column;align-items:flex-start;gap:2px}.gap-side dd{text-align:left}}

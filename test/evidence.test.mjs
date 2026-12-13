@@ -89,3 +89,18 @@ test("one engine: checkToken delegates to the pre-buy engine", () => {
   assert.match(src, /export async function checkToken[\s\S]{0,200}tokenCheck\(mint, usd\)/);
   assert.doesNotMatch(src, /legacyCheckToken/);
 });
+
+test("deciding row: reference-price uncertainty comes before concentration, and the reason says so", () => {
+  const h = hold({ listed: false, price: 1 }, { info: { top10: 94 }, pool: { price: 0.4 } });
+  assert.equal(h.verdict, "squeeze");
+  assert.equal(verdictDriver(h), "refprice");
+  assert.equal(h.evidence.find((r) => r.drives).id, "refprice");
+  assert.match(h.reason, /Reference price uncertain/);
+});
+
+test("uncertain reference: no confident dollar shortfall in the evidence", () => {
+  const h = hold({ price: 1 }, { pool: { price: 0.4 } });
+  const cost = h.evidence.find((r) => r.id === "cost");
+  assert.match(cost.value, /^Uncertain/); assert.doesNotMatch(cost.value, /^\d|· \$\d+(\.\d+)? \(/);
+  assert.equal(h.measures.uncertain, true);
+});

@@ -112,3 +112,16 @@ test("analyzeHolding carries the quote time and the recoverable rule", () => {
   assert.equal(h.quote.at, "2026-12-13T15:00:00Z");
   assert.equal(h.recoverable.usd, 99);
 });
+
+test("price-uncertain bucket: quote proceeds still count, the rest is set aside, and shown = recoverable + gap + uncertain", () => {
+  const U = { ...H({ a: "U", v: 400, verdict: "squeeze", est: { basis: "quote", receive: 100, slip: 0.75 } }), refPrice: { uncertain: true } };
+  const V = { ...H({ a: "V", v: 60, verdict: "squeeze", est: { basis: "estimate", receive: 55, slip: 0.08 } }), refPrice: { uncertain: true } };
+  assert.deepEqual([recoverableOf(U).usd, recoverableOf(U).kind], [100, "priceUncertain"]);
+  assert.deepEqual([recoverableOf(V).usd, recoverableOf(V).kind], [0, "priceUncertain"]);
+  const g = exitGap([A, B, C, D, E, F, U, V]);
+  assert.equal(g.priceUncertain, 360);
+  assert.ok(Math.abs(g.displayed - (g.recoverable + g.gap + g.priceUncertain)) < 1e-9);
+  assert.ok(Math.abs(g.gap - (g.split.shortfall + g.split.poolImpact + g.split.noExit + g.split.unverified)) < 1e-9);
+  assert.equal(g.gap, 630, "the headline gap is the same as without the disputed tokens");
+  assert.ok(!g.topRisks.some((r) => r.address === "U"));
+});
