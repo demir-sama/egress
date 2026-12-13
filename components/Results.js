@@ -70,7 +70,7 @@ export function Results({ d, openSym, isDemo, onDemo, diff }) {
       </div>
       {d.source !== "live" && d.note && <p className="mini-note">{d.note}</p>}
       {d.tier === "demo" && d.limits?.length > 0 && (
-        <div className="limited" role="note"><b>Limited mode.</b> {d.limits.join(" ")} <a href="/methodology#limited-mode">What this means</a></div>
+        <div className="limited" role="note"><b>Free plan mode.</b> {d.limits.join(" ")} <a href="/methodology#limited-mode">What this means</a></div>
       )}
       <Changes diff={diff} watched={watched} />
       {empty ? (

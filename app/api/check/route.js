@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { checkToken, isSolanaAddress } from "../../../lib/coingecko";
 import { checkRate } from "../../../lib/rate-limit";
+import { cgStats, planSince } from "../../../lib/cg-client";
 import { log, shortAddr } from "../../../lib/log";
 
 export const dynamic = "force-dynamic";
@@ -16,10 +17,13 @@ export async function GET(req) {
   if (!Number.isFinite(usd) || usd < 1 || usd > 10_000_000) return NextResponse.json({ error: "Enter an amount between $1 and $10,000,000." }, { status: 400 });
   const rate = checkRate(req);
   if (!rate.ok) return NextResponse.json({ error: "Too many checks from this connection. Try again in " + rate.retryAfter + " seconds." }, { status: 429, headers: { "retry-after": String(rate.retryAfter) } });
+  const before = cgStats();
   try {
     const r = await checkToken(address, usd);
-    log("info", "check.ok", { mint: shortAddr(address), verdict: r.holding.verdict, ms: Date.now() - t0 });
-    return NextResponse.json(r, { headers: { "cache-control": "private, max-age=30" } });
+    const plan = planSince(before);
+    const after = cgStats();
+    log("info", "check.ok", { mint: shortAddr(address), verdict: r.holding.verdict, plan, cgDemoCalls: after.demo - before.demo, cgAnalystCalls: after.pro - before.pro, ms: Date.now() - t0 });
+    return NextResponse.json(r, { headers: { "cache-control": "public, s-maxage=600, stale-while-revalidate=1200", "x-egress-data-plan": plan } });
   } catch (e) {
     const status = e?.status;
     log("warn", "check.failed", { mint: shortAddr(address), status: status ?? null, ms: Date.now() - t0 });

@@ -17,7 +17,7 @@ export async function GET(req) {
   try {
     const r = await tokenTrades(address, position);
     log("info", "token.ok", { mint: shortAddr(address), source: r.source, ms: Date.now() - t0 });
-    return NextResponse.json(r, { headers: { "cache-control": "private, max-age=30" } });
+    return NextResponse.json(r, { headers: { "cache-control": "public, s-maxage=600, stale-while-revalidate=1200" } });
   } catch (e) {
     log("warn", "token.failed", { mint: shortAddr(address), status: e?.status ?? null, ms: Date.now() - t0 });
     return NextResponse.json({ error: "Recent trades are unavailable right now." }, { status: 502 });

@@ -20,8 +20,8 @@ Wallets show what a token is *worth*, not whether you can *sell* it. Long-tail t
 One question, one screen: can you leave? Each holding gets a plain-language verdict with the reason, and a detail panel with the numbers behind it.
 
 ## How Coingecko API is used
-All data is server-side from the Coingecko Pro API (Analyst plan):
-- `GET /onchain/wallets/{address}/balances?networks=solana`: holdings, USD value and each token's total reserve in USD.
+All data is server-side from the Coingecko API. Endpoints below work on the free Demo plan except where marked Analyst-only (used for the backup path):
+- (Analyst-only) `GET /onchain/wallets/{address}/balances?networks=solana`: holdings, USD value and each token's total reserve in USD.
 - `GET /onchain/networks/solana/tokens/{address}/info`: mint and freeze authority, honeypot flag, holder distribution, GT verification.
 - `GET /onchain/networks/solana/tokens/{address}/pools`: top pools, DEX, liquidity and pool age.
 - `GET /onchain/networks/solana/pools/{pool}/trades?token={mint}`: **Crowd check**. The newest trades (up to 300, last 24 h) on the token's main pool (the listed pool with the most 24 h volume; reported reserve is not used because spoof pools report billions). Counted in code: trades vs unique wallets, top-5 wallets' share of volume, wallets that both bought and sold, and a dance floor of one dot per wallet sized by volume (each links to Solscan).
@@ -52,7 +52,7 @@ For the 10 largest holdings the server asks Jupiter's keyless quote API (`GET ht
 
 ## Run it
 ```bash
-cp .env.example .env   # add COINGECKO_API_KEY (Analyst) and/or COINGECKO_DEMO_API_KEY (free Demo)
+cp .env.example .env   # add CG_DEMO_KEY (free Demo key, primary) and optionally COINGECKO_API_KEY (Analyst backup)
 npm install
 npm run dev            # http://localhost:3000, or /?demo=1 for the demo wallet
 ```
@@ -72,16 +72,29 @@ With no key or if the API fails, the demo wallet falls back to a **recorded snap
 - **Installable app** (PWA manifest, icons, offline page), About, Method and FAQ, Privacy, Terms, custom 404 and error pages, sitemap, robots, Open Graph cards, JSON-LD.
 - **Ops**: structured JSON logs for every request (wallet addresses shortened), `/api/health` for uptime checks, Vercel Speed Insights (Web Analytics ready behind `NEXT_PUBLIC_VERCEL_ANALYTICS=1`), strict security headers (CSP, HSTS, frame-ancestors none, nosniff, referrer and permissions policies), per-IP and per-instance rate limits.
 
-## Longevity: Analyst plan to free Demo plan
-The hackathon Analyst key ends on 31 Dec 2026. The client picks a tier at request time:
+## Which Coingecko plan the live site uses
+**The live site runs on Coingecko's free Demo plan** (api.coingecko.com, header `x-cg-demo-api-key`: about 10,000 credits a month, 100 calls a minute, 1 credit per call). The hackathon **Analyst key is only a backup**: any call that the Demo plan rejects, rate-limits or cannot afford goes to the Analyst plan automatically, until that key ends on 31 Dec 2026. After that, the app keeps working on Demo alone (and the demo wallet falls back to its recorded snapshot if Demo is out of credits).
 
-| Tier | When | Holdings | Lock checks | Notes |
-|---|---|---|---|---|
-| `pro` | `COINGECKO_API_KEY` set and accepted | Coingecko wallet balances (Analyst endpoint) | 12 largest tokens | Full product |
-| `demo` | no pro key, the pro key returns 401/403 (switches for 10 min), or `COINGECKO_TIER=demo` | Solana RPC token accounts (`SOLANA_RPC_URL`, public by default) priced with Coingecko onchain simple price + multi-token metadata, 30 addresses per call | 6 largest tokens | Up to 90 mints priced per wallet (common tokens first); UI shows a *Limited mode* note |
-| `none` | no key at all | the demo wallet falls back to the recorded snapshot; other wallets get a clear message | none | `/api/health` reports `live:false` |
+`GET /api/health` shows the plan and per-instance counters (never any key): `"plan":"demo (free)"`, `cg.demo` and `cg.pro` call counts, cooldowns. Wallet and token responses carry an `x-egress-data-plan` header (`demo`, `analyst`, `demo+analyst-backup`, `cache` or `snapshot`), and server logs record the same per request.
 
-To switch after 31 Dec: create a free Demo key at coingecko.com/en/api, add it as `COINGECKO_DEMO_API_KEY` in Vercel, and remove the expired `COINGECKO_API_KEY`. `COINGECKO_TIER=demo-sim` runs the Demo code path on the pro key for local testing.
+| | Free Demo plan (primary) | Analyst plan (backup, until 31 Dec) |
+|---|---|---|
+| Holdings | Solana RPC token accounts, priced with Coingecko onchain simple price + multi-token metadata. Tokens Coingecko can't price are not listed; wallets with over 90 token accounts are priced partially (common tokens first) | Coingecko wallet balances endpoint: every holding with value and reserve in one call |
+| Freeze, mint, holder and Crowd checks | 8 largest tokens plus SOL | 12 largest tokens plus SOL |
+| Recent sells | From the main pool's trades (the per-token trades endpoint is Analyst-only) | Per-token trades endpoint |
+| Cache | Info and pools 30 min, trades 10 min, prices 5 min, plus CDN cache (demo wallet 30 min, other wallets 5 min, token checks 10 min) | 60 s |
+| Jupiter quotes, share card, watchlist, token check | Same | Same |
+
+### Credits per check on the Demo plan (measured, 1 credit per Coingecko call)
+| Action | Cold cost | Repeat within the cache window |
+|---|---|---|
+| Wallet check, small wallet (6 holdings) | about 17 credits | 0 |
+| Wallet check, busy wallet (34 holdings, 8 tokens checked) | about 30 credits | 0 |
+| Demo wallet | about 17 credits, then served from the CDN for 30 min | 0 |
+| Token check before buying | 4 credits (token, info, pools, pool trades); 1 to 3 when the token was recently seen | 0 |
+Roughly 10,000 credits cover 330 to 590 cold wallet checks, or about 2,500 cold token checks, a month, and far more with caching. Per wallet: 1 call per 30 mints priced, 1 per 30 for metadata, and 3 per checked token (info, pools, pool trades). When Demo hits its limit, the Analyst backup answers; when both are out, the demo wallet shows its recorded snapshot and other wallets show a clear message. A Demo 429 pauses the Demo plan for 60 s (1 hour if the message says the monthly credits are gone) so traffic goes to the backup instead of hammering it.
+
+Set `CG_DEMO_KEY` (free Demo key) and `COINGECKO_API_KEY` (optional backup). `COINGECKO_PLAN=analyst` makes the Analyst plan primary; `COINGECKO_TIER=demo` forces Demo only (tests).
 
 ## Not included (and why)
 - **Email alerts**: free senders (for example Resend's free tier) need a verified sender domain to email arbitrary users, and Egress has no domain yet. Browser notifications are used instead.
@@ -122,7 +135,7 @@ flowchart LR
 | Layer | File | Responsibility |
 |---|---|---|
 | Engine | `lib/egress.js` | Pure functions, no I/O: `estimateExit`, `buildFlags`, `classify`, `analyzeHolding`, `analyzeWallet`, `summarizeTrades`. JSDoc-typed, clock injected for tests. |
-| HTTP client | `lib/cg-client.js` | Only file that knows the API key. 60 s TTL cache (500 entries), in-flight de-duplication, max 6 concurrent calls, 8 s timeout, one retry on 429/5xx/timeout. |
+| HTTP client | `lib/cg-client.js` | Only file that knows the API keys. Per-path TTL cache (30 min info/pools on Demo, 60 s on Analyst-primary; 1,500 entries), in-flight de-duplication, automatic Demo→Analyst backup, max 6 concurrent calls, 8 s timeout, one retry on 429/5xx/timeout. |
 | Data layer | `lib/coingecko.js`, `lib/solana-rpc.js` | Composes endpoints into a wallet analysis (Analyst path or Demo path); snapshot fallback for the demo wallet only. |
 | Watch logic | `lib/watch.js` | Pure snapshot and diff functions for the watchlist; storage in `components/watch-store.js`. |
 | Logs | `lib/log.js` | One JSON line per event, no secrets, shortened addresses. |
@@ -131,7 +144,7 @@ flowchart LR
 
 ### Why it is built this way
 - **Engine as pure functions** so every verdict is unit-tested without the network (`npm test`, 17 tests, including a check that the "sellable at up to 2%" figure really costs 2% under the same model, and that the recorded demo produces all three verdicts and an impostor).
-- **Credit budget**: one wallet check costs 1 balances call plus 2 calls (info + pools) for each of the 12 largest tokens. Smaller holdings are judged on liquidity alone and labelled as such, which keeps a 100-token whale under ~25 calls. Recent trades are fetched only when a user opens a door.
+- **Credit budget** (Analyst path): one wallet check costs 1 balances call plus 2 calls (info + pools) for each of the 12 largest tokens. Smaller holdings are judged on liquidity alone and labelled as such, which keeps a 100-token whale under ~25 calls. Recent trades are fetched only when a user opens a door.
 - **Caching**: identical calls within 60 s are served from memory, and concurrent identical calls share one request, so a shared link going round doesn't multiply API usage. Responses carry `cache-control: private, max-age=30`.
 - **Rate limits**: our own 30 requests/min per IP protects the key; on a Coingecko 429 the client waits 1.2 s and retries once, then the UI says so plainly instead of showing a blank screen. The demo wallet always renders, falling back to the recorded snapshot.
 - **Thresholds** (`THRESHOLDS` in the engine): walk out under 2% impact, stuck over 10% or under $1,000 liquidity. Freeze/mint authority and holder concentration are shown as info, not blockers, for established assets (≥ $5M liquidity and verified or listed on Coingecko) so real USDC is not called stuck.
@@ -139,7 +152,7 @@ flowchart LR
 
 ## Tests
 ```bash
-npm test   # 32 tests: exit math, verdict thresholds, quotes, Unknown, crowd math and thresholds, snapshot
+npm test   # 45 tests: exit math, verdict thresholds, quotes, Unknown, crowd math and thresholds, snapshot, plan switching, cooldowns, cache
 ```
 
 ## Build log (from 1 December, real commit dates)
@@ -151,7 +164,8 @@ All work happened on 13 Dec 2026 (WAT), in this repo's history:
 | 00:18–00:20 | d140dc9, 54e13c9 | Holder breakdown, recent-sell check, share card + OG image, empty state |
 | 00:26–00:29 | b43e35b, 143c497 | Architecture refactor (pure engine, cached client, rate limit, tests), engine fix |
 | 00:53–00:55 | bd92967, c069d29 | Watchlist, alerts, About/Privacy/Terms/Method, PWA, Demo-plan fallback |
-| ~01:20 | this release | Live Jupiter quotes, summary first, next step per door, Crowd check, token check, plain English, Unknown verdict, share card without address |
+| earlier today | (see git log) | Live Jupiter quotes, summary first, next step per door, Crowd check, token check, plain English, Unknown verdict, share card without address |
+| latest | this release | Free Demo plan primary with Analyst backup, long cache, credit estimates |
 
 ## Credits
 Built by Demir ([demir-sama](https://github.com/demir-sama)). MIT licence. Not financial advice.

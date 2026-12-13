@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { walletWithFallback, isSolanaAddress, DEMO_WALLET } from "../../../lib/coingecko";
+import { cgStats, planSince } from "../../../lib/cg-client";
 import { checkRate } from "../../../lib/rate-limit";
 import { log, shortAddr } from "../../../lib/log";
 
@@ -22,10 +23,15 @@ export async function GET(req) {
     log("warn", "wallet.rate_limited", { rid, scope: rate.scope });
     return NextResponse.json({ error: "Too many checks from this connection. Try again in " + rate.retryAfter + " seconds, or open the demo wallet." }, { status: 429, headers: { "retry-after": String(rate.retryAfter) } });
   }
+  const before = cgStats();
   try {
     const result = await walletWithFallback(address);
-    log("info", "wallet.ok", { rid, wallet: shortAddr(address), demo, source: result.source, tier: result.tier, holdings: result.holdings.length, ms: Date.now() - t0 });
-    return NextResponse.json(result, { headers: { "cache-control": "private, max-age=30" } });
+    const plan = result.source === "snapshot" ? "snapshot" : planSince(before);
+    const after = cgStats();
+    log("info", "wallet.ok", { rid, wallet: shortAddr(address), demo, source: result.source, tier: result.tier, plan, cgDemoCalls: after.demo - before.demo, cgAnalystCalls: after.pro - before.pro, cgCacheHits: after.cacheHits - before.cacheHits, holdings: result.holdings.length, ms: Date.now() - t0 });
+    // Public onchain data: let the CDN share it so repeat visits cost no Coingecko credits (Demo plan is about 10,000 a month).
+    const cc = result.source === "live" ? (demo ? "public, s-maxage=1800, stale-while-revalidate=86400" : "public, s-maxage=300, stale-while-revalidate=600") : "private, max-age=30";
+    return NextResponse.json(result, { headers: { "cache-control": cc, "x-egress-data-plan": plan } });
   } catch (e) {
     const status = e?.status;
     log("error", "wallet.failed", { rid, wallet: shortAddr(address), status: status ?? null, reason: String(e?.message || e).slice(0, 80), ms: Date.now() - t0 });

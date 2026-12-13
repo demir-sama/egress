@@ -58,8 +58,8 @@ export default function Methodology() {
           <tr><td>Unknown</td><td>No liquidity figure from Coingecko and no live quote. Missing data is never shown as Walk out</td></tr>
         </tbody>
       </table>
-      <h2 id="limited-mode">Limited mode</h2>
-      <p>Egress runs on Coingecko's paid Analyst plan. If that plan is unavailable, it switches to Coingecko's free Demo plan: holdings are read from a public Solana RPC node and priced through Coingecko's onchain price endpoint, lock checks cover the 6 largest tokens instead of 12, and wallets with very many token accounts are priced partially (common tokens first). The app says so above the results whenever this happens.</p>
+      <h2 id="limited-mode">Free plan mode</h2>
+      <p>Egress runs on Coingecko's free Demo plan (about 10,000 calls a month, 100 a minute). Holdings are read from a public Solana RPC node and priced through Coingecko's onchain price endpoint. Freeze, mint, holder and Crowd checks cover the 8 largest tokens plus SOL, and wallets with very many token accounts are priced partially (common tokens first). Results are cached for several minutes to save calls. If the free plan is rate limited or out of calls, Egress switches to the Analyst plan (12 tokens checked, until that key ends on 31 Dec 2026). Anything it could not check says Unknown or Estimate only; it is never shown as Walk out.</p>
       <h2>FAQ</h2>
       <dl className="faq">{FAQ.map(([q, a]) => (<div key={q}><dt>{q}</dt><dd>{a}</dd></div>))}</dl>
     </ProsePage>
