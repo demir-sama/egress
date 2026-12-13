@@ -232,7 +232,7 @@ export function HoldingCard({ h, d, i, defaultOpen, noLadder }) {
           {h.locksChecked && h.safety?.status === "incomplete" && <p className="mini-note">Safety checks: Incomplete. CoinGecko returned nothing for its {h.safety.missing.join(" and ")}, so Egress can't say whether that is safe. Missing is never counted as safe.</p>}
           {!h.locksChecked && <p className="mini-note">Safety checks (freeze, new supply, holders) run for the largest tokens only. This one was judged on pool size alone.</p>}
           <p className="mint">Token address <code>{h.address}</code>{h.tokenType !== "native" && <> · <a href={"https://solscan.io/token/" + h.address} target="_blank" rel="noreferrer">View on Solscan</a></>}</p>
-          <DataBadge />
+          {!noLadder && <DataBadge />}
         </div>
       )}
     </article>
