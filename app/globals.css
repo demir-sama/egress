@@ -244,6 +244,7 @@ dl{margin:0;display:grid;gap:10px}dl div{display:flex;justify-content:space-betw
 .foot-cols nav a{padding:6px 0}
 .foot-base{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:var(--s2);font-size:14px;color:var(--ink-2)}
 .foot-base a{color:var(--ink-2)}
+.foot-data{margin:6px 0 0;font-size:14px;color:var(--ink-2)}.foot-data a{color:var(--ink-2);text-decoration:underline;text-underline-offset:3px}
 
 @media (max-width:900px){
   .explain{grid-template-columns:1fr;gap:var(--s2)}
@@ -335,6 +336,8 @@ dl{margin:0;display:grid;gap:10px}dl div{display:flex;justify-content:space-betw
 .chip-cached,.chip-sample{color:var(--narrow);border-style:dashed}
 .chip-estimate{border-style:dashed}.chip-unavailable{color:var(--ink-2);border-style:dotted}
 .conf-high{color:var(--open)}.conf-medium{color:var(--narrow)}.conf-low,.conf-none{color:var(--jam)}
+.safety-complete{color:var(--open)}.safety-incomplete{color:var(--narrow)}.safety-notChecked{color:var(--ink-2)}
+.pool-note,.pb-safety-note{margin-top:var(--s1)}
 .gap-conf{margin:var(--s2) 0 0;font-size:14px;color:var(--ink-2)}.gap-conf .chip{margin-right:6px}
 .gap-cover{margin-top:var(--s2);border:1px dashed var(--line);border-radius:10px;padding:12px 16px}
 .gap-cover ul{margin:0;padding-left:18px;color:var(--ink-2);font-size:14px;line-height:1.55}

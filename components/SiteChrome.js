@@ -18,7 +18,8 @@ export function SiteFooter() {
         <nav aria-label="Product"><b>Product</b><Link href="/">Check a wallet</Link><Link href="/?demo=1">Demo wallet</Link><Link href="/methodology">Method and FAQ</Link></nav>
         <nav aria-label="Company"><b>About</b><Link href="/about">About</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><a href="https://github.com/demir-sama/egress" target="_blank" rel="noreferrer">Source (MIT)</a></nav>
       </div>
-      <div className="foot-base"><span>Built by Demir</span><span>Data provided by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">CoinGecko</a> · On-chain data provided by <a href="https://www.geckoterminal.com" target="_blank" rel="noreferrer">GeckoTerminal</a> · Data by CoinGecko API</span></div>
+      <div className="foot-base foot-credit"><span>Built by Demir</span></div>
+      <p className="foot-data" aria-label="Data credits"><a href="https://www.coingecko.com/en/api?utm_source=egress&utm_medium=referral" target="_blank" rel="noreferrer">Data by CoinGecko API</a> · <a href="https://www.geckoterminal.com/?utm_source=egress&utm_medium=referral" target="_blank" rel="noreferrer">On-chain data provided by GeckoTerminal</a> · Sell quotes by <a href="https://jup.ag" target="_blank" rel="noreferrer">Jupiter</a></p>
     </footer>
   );
 }

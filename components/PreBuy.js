@@ -7,6 +7,7 @@ import { Useful } from "./Results";
 import { Ladder } from "./Ladder";
 import { TokenWatchButton } from "./TokenWatch";
 import { usd, pct, whenLabel } from "./format";
+import { LABELS, sellBasisLabel, priceQuoteLabel, safetyLabel } from "../lib/labels.js";
 
 const LIGHT = {
   green: { label: "Green · easy way out", door: "walk" },
@@ -75,7 +76,7 @@ export function PreBuyResult({ r, share }) {
         <dl className="stats pb-stats">
           <div><dt>You put in</dt><dd><b>{usd(rt.put)}</b></dd></div>
           <div><dt>You'd get back today</dt><dd><b>about {usd(Math.round(rt.getBack * 100) / 100)}</b><span className="dd-sub">{pct(Math.max(0, rt.lostPct))} gone · {rt.basis === "quote" ? "execution shortfall vs CoinGecko's price: buying " + pct(rt.buyCost) + ", selling " + pct(rt.sellCost) : "estimated pool impact: buying " + pct(rt.buyCost) + ", selling " + pct(rt.sellCost)}</span></dd></div>
-          <div><dt>Biggest buy that's still easy to sell</dt><dd>{r.safeBuy == null ? "None: don't count on selling" : r.safeBuy >= 1e7 ? <b>More than $10M</b> : <b>about {usd(r.safeBuy)}</b>}<span className="dd-sub">You could sell all of it later with under a 2% price drop.</span></dd></div>
+          <div><dt>Biggest buy that's still easy to sell</dt><dd>{r.safeBuy == null ? "None: don't count on selling" : <>{r.safeBuy >= 1e7 ? <b>More than $10M</b> : <b>about {usd(r.safeBuy)}</b>} <span className="chip chip-sm">{sellBasisLabel(r.safeBuyBasis)}</span></>}<span className="dd-sub">{r.safeBuyBasis === "quote" ? "A live quote shows selling all of it back costs under 2%." : "Worked out from pool size, not from a live quote. You could sell all of it later with under a 2% price drop."}</span></dd></div>
         </dl>
       )}
       {r.mint && <TokenWatchButton mint={r.mint} symbol={r.symbol} />}
@@ -83,7 +84,8 @@ export function PreBuyResult({ r, share }) {
       <h3 className="pb-why-h">Why {L.label.split(" · ")[0].toLowerCase()}?</h3>
       <ul className="pb-reasons">{r.reasons.map((t, i) => <li key={i}>{t}</li>)}</ul>
       {r.trend && <Trend tr={{ ...r.trend }} />}
-      <p className="basis-line"><span className={"basis" + (basis === "Live quotes" ? " live" : "")}>{basis}</span> {r.confidence && <span className={"chip chip-sm conf-" + r.confidence}>Confidence: {({ high: "High", medium: "Medium", low: "Low", none: "None" })[r.confidence]}</span>} <span className="mini-note">{basis === "Live quotes" ? "Jupiter was asked" + (when ? " at " + when : "") + " what " + usd(r.usd) + " would buy, and what selling those tokens straight back would return." : basis === "Sample" ? "Saved real data, not today's price." : "Worked out" + (when ? " at " + when : "") + " from how much money sits in its trading pools. No live quote came back."}</span></p>
+      <p className="basis-line"><span className={"basis" + (basis === "Live quotes" ? " live" : "")}>{basis}</span> {r.confidence && <span className={"chip chip-sm conf-" + r.confidence}>{priceQuoteLabel({ price: r.confidence })}</span>} {r.safetyChecks?.status && <span className={"chip chip-sm safety-" + r.safetyChecks.status}>{safetyLabel({ safety: r.safetyChecks.status })}</span>} <span className="mini-note">{basis === "Live quotes" ? "Jupiter was asked" + (when ? " at " + when : "") + " what " + usd(r.usd) + " would buy, and what selling those tokens straight back would return." : basis === "Sample" ? "Saved real data, not today's price." : "Worked out" + (when ? " at " + when : "") + " from how much money sits in its trading pools. No live quote came back."}</span></p>
+      {r.safetyChecks?.status === "incomplete" && <p className="mini-note pb-safety-note">CoinGecko returned nothing for its {r.safetyChecks.missing.join(" and ")}, so Egress can't say whether that is safe. Missing is never counted as safe.</p>}
       {r.matches?.length > 1 && (
         <p className="mini-note pb-matches">Not the one you meant? {r.matches.slice(1).map((m, i) => <span key={m.mint}>{i > 0 ? ", " : ""}<a href={"/check/" + m.mint + "?amount=" + r.usd}>{m.symbol}{m.name && m.name !== m.symbol ? " (" + m.name + ")" : ""}</a></span>)}. Always compare the address with the project's own site.</p>
       )}

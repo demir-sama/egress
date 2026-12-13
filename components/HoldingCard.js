@@ -2,6 +2,7 @@
 /** Presentation: one holding as a floor-plan door, with an expandable evidence panel. */
 import { useEffect, useState } from "react";
 import { usd, pct, LABEL, short, PLAIN, FLAG_PLAIN } from "./format";
+import { LABELS, sellBasisLabel } from "../lib/labels.js";
 import { plainReason, nextStep } from "../lib/plain.js";
 import { Counted } from "./ExitGap";
 import { Ladder } from "./Ladder";
@@ -210,8 +211,8 @@ export function HoldingCard({ h, d, i, defaultOpen, noLadder }) {
           <dl className="stats">
             <div><dt>If you sold it all now</dt><dd>{h.verdict === "unknown" ? "Unknown" : <>about <b>{usd(h.est.receive)}</b><span className="dd-sub">{h.est.basis === "quote" ? "live quote" : "estimate"}</span></>}</dd></div>
             <Measures h={h} />
-            <div><dt>Most you can sell at once with under 2% estimated pool impact</dt><dd>{h.verdict === "unknown" ? "Unknown" : h.est.sellableAt2 >= h.value ? "All of it" : <b>{usd(h.est.sellableAt2)}</b>}</dd></div>
-            <div><dt>Money in its trading pools</dt><dd>{h.reserveKnown || h.tokenType === "native" ? usd(h.reserve) : "Unknown"}</dd></div>
+            <div><dt>Most you can sell at once with under 2% estimated pool impact</dt><dd>{h.verdict === "unknown" ? "Unknown" : <>{h.est.sellableAt2 >= h.value ? "All of it" : <b>{usd(h.est.sellableAt2)}</b>} <span className="chip chip-sm">{sellBasisLabel(h.sellableBasis)}</span></>}</dd></div>
+            <div><dt>{LABELS.tokenLiquidity}</dt><dd>{h.reserveKnown || h.tokenType === "native" ? usd(h.reserve) : "Unknown"}<span className="dd-sub">{LABELS.tokenLiquidityNote}</span></dd></div>
             {h.ageDays != null && <div><dt>Trading since</dt><dd>{h.ageDays < 1 ? "less than a day" : Math.round(h.ageDays) + " days ago"}</dd></div>}
           </dl>
           <p className="plain">{PLAIN.impact}</p>
@@ -224,9 +225,11 @@ export function HoldingCard({ h, d, i, defaultOpen, noLadder }) {
           <Trades h={h} />
           {h.flags.length > 0 && <ul className="flags">{h.flags.map((f, k) => <li key={k} className={"flag-" + f.level}>{f.text}{FLAG_PLAIN[f.code] && <span className="plain">{FLAG_PLAIN[f.code]}</span>}</li>)}</ul>}
           {h.pools.length > 0 && (
-            <table className="pools"><caption className="mini-k">Where it trades</caption><thead><tr><th>Pool</th><th>Exchange</th><th>Money in pool</th></tr></thead>
+            <table className="pools"><caption className="mini-k">Where it trades</caption><thead><tr><th>Pool</th><th>Exchange</th><th>{LABELS.poolTotal}</th></tr></thead>
               <tbody>{h.pools.slice(0, 4).map((p) => <tr key={p.address}><td><a href={"https://www.geckoterminal.com/solana/pools/" + p.address} target="_blank" rel="noreferrer">{p.name}</a> · <a className="mini" href={"https://solscan.io/account/" + p.address} target="_blank" rel="noreferrer" aria-label={"View pool " + p.name + " on Solscan"}>Solscan</a></td><td>{p.dex}</td><td>{usd(p.reserveUsd)}</td></tr>)}</tbody></table>
           )}
+          {h.pools.length > 0 && <p className="mini-note pool-note">{LABELS.poolTableNote}</p>}
+          {h.locksChecked && h.safety?.status === "incomplete" && <p className="mini-note">Safety checks: Incomplete. CoinGecko returned nothing for its {h.safety.missing.join(" and ")}, so Egress can't say whether that is safe. Missing is never counted as safe.</p>}
           {!h.locksChecked && <p className="mini-note">Safety checks (freeze, new supply, holders) run for the largest tokens only. This one was judged on pool size alone.</p>}
           <p className="mint">Token address <code>{h.address}</code>{h.tokenType !== "native" && <> · <a href={"https://solscan.io/token/" + h.address} target="_blank" rel="noreferrer">View on Solscan</a></>}</p>
           <DataBadge />

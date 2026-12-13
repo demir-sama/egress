@@ -23,7 +23,9 @@ BASE_URL=http://localhost:3000 npm run test:e2e   # browser smoke test: check be
 - **The home page leads with it.** The token box takes a name, symbol or mint address (resolved with CoinGecko's onchain pool search: exact symbol first, then most money in pools, with "Not the one you meant?" alternatives). Amount in US dollars.
 - **Round trip in plain words.** Two read-only Jupiter quotes: what $V of USDC buys, then what selling those tokens straight back returns. If Jupiter doesn't answer, the same pool model as the exit engine: the buy costs V / (T + V), and selling what you got costs the same formula again (T = total reserve / 2). Labelled "Live quotes" or "Estimate".
 - **Light.** Green when the round trip loses 2% or less and nothing is flagged. Amber over 2%, or a warning (mint rights, a few wallets holding most of it, a young pool, a thin crowd). Red over 10%, or a red flag (impostor, honeypot, freeze, no route, under $1,000 in pools). Grey when CoinGecko can't price it. (`PREBUY` in `lib/prebuy.js`, unit-tested.)
-- **Biggest buy that's still easy to sell**: the exit engine's under-2% size for the position you'd hold.
+- **Biggest buy that's still easy to sell**: the exit engine's under-2% size for the position you'd hold, labelled **Estimate from pool size** (it comes from the pool-size model; it reads "Backed by a live quote" only when a live quote already shows the whole position sells under 2%).
+- **Two readings instead of one "Confidence".** **Price quote** (High with live quotes on CoinGecko's token price, Medium on a pool price, Low for an estimate) and **Safety checks** (Complete, Incomplete with what is missing, or Not checked). Safety checks are Complete only when freeze authority, mint authority and the holder split all came back.
+- **Two liquidity figures, labelled apart.** "Token liquidity, all pools (CoinGecko total)" is CoinGecko's token-level `total_reserve_in_usd`; it feeds the estimates and the evidence list. "This pool's total" in the pool table is each pool's own `reserve_in_usd`. They are different measurements and don't match.
 - **Is the way out getting narrower?** CoinGecko onchain OHLCV for the main pool: the last 7 days of trading vs the 7 before. Shown as a reason, not used to colour the light, because weekly volume swings a lot even on deep tokens.
 - **A share link per check**: `/check/<token>?amount=500`, server-rendered, with its own title, description and share image (`/api/card?buy=<mint>&usd=500`). `/check/demo?amount=2000` is the seeded demo token (CBUCKS): live first, the recorded sample (labelled) if live data fails or takes over 9 s.
 - **Blink**: "Check before you buy" is the first button of the Egress Action (token + amount), and `/api/actions/exit-check?buy=<mint>` is a ready-made Blink for one token with $100 / $500 / $2,000 buttons. Text answers only, never a transaction.
@@ -86,7 +88,7 @@ All data is server-side from the CoinGecko API. Endpoints below work on the free
 - `GET /onchain/networks/solana/tokens/{address}`: price, decimals and total reserve for **Check before you buy**.
 - `GET /onchain/networks/solana/tokens/{address}/trades`: recent trades, used to compare your position with the largest and typical recent sell.
 - `GET /onchain/networks/solana/pools/{pool}/ohlcv/day?limit=15&token={mint}`: **"Is this door getting narrower?"** The main pool's daily volume and price for the last two weeks. Egress drops today's unfinished day and compares the average daily volume of the last 7 full days with the 7 before (`lib/trend.js`, unit-tested). Works on the free Demo plan, cached like every other call.
-**Estimated pool impact** (used only when there is no live quote): selling value V into a token side of T = reserve/2 costs about V / (T + V) (constant-product approximation over total liquidity). Data is attributed in the app, on the share card and here as "Data by CoinGecko API", alongside "Data provided by CoinGecko" and "On-chain data provided by GeckoTerminal". Jupiter quotes are labelled separately ("Sell quotes by Jupiter", "Live quote (Jupiter → USDC)").
+**Estimated pool impact** (used only when there is no live quote): selling value V into a token side of T = reserve/2 costs about V / (T + V) (constant-product approximation over total liquidity). Data is attributed in the app, on the share card and here as "Data by CoinGecko API", alongside "On-chain data provided by GeckoTerminal" (CoinGecko's attribution guide: https://brand.coingecko.com/resources/attribution-guide). The site footer shows "Built by Demir" apart from these credits. Jupiter quotes are labelled separately ("Sell quotes by Jupiter", "Live quote (Jupiter → USDC)").
 
 ### Crowd check thresholds (`CROWD` in lib/egress.js, shown on screen)
 | Verdict | Rule (main pool, last 24 h) |
@@ -199,7 +201,7 @@ Set `CG_DEMO_KEY` (free Demo key) and `COINGECKO_API_KEY` (Analyst key). The sch
 ## Limits
 - **Estimates, not guarantees.** A quote is a price for that moment; the sale itself can pay differently. Egress never trades.
 - **Disputed prices stay disputed.** When CoinGecko's token price and the pools disagree (Stimmy on 13 Dec: deepest pool $0.000287, a real buy implies about $0.0000047), Egress sets the value aside as price uncertain instead of picking a number.
-- **Missing authority data** shows Missing and lowers confidence (CBUCKS: freeze and mint not returned on 13 Dec).
+- **Missing authority data** shows Missing and makes Safety checks read Incomplete (CBUCKS: CoinGecko and GeckoTerminal return no value for freeze and mint authority, 13 Dec; the mint is a Token-2022 token, and a direct read of the mint account showed both authorities revoked, but Egress doesn't read the chain for this, so it stays Incomplete). CoinGecko returns "unknown" for the honeypot flag on every Solana token we checked, so that flag also shows Missing and isn't counted.
 - **Holders are shares only.** CoinGecko doesn't return top-holder addresses, so they can't be linked to Solscan; pool, token and crowd wallets are linked.
 - **History is young.** Daily snapshots started on 13 Dec 2026 (about one point per token so far); older days are OHLCV backfill, labelled as trading activity.
 - **Coverage.** Quotes for the 10 largest holdings, safety checks for the 12 largest (8 on the free plan), holdings under $1 skipped, at most 100 per wallet.
@@ -322,4 +324,4 @@ Taken from `git log` on `main`; times are commit times in WAT. Every commit in t
 ## Credits
 Built by Demir ([demir-sama](https://github.com/demir-sama)). MIT licence. Not financial advice.
 
-Data by CoinGecko API. Data provided by CoinGecko. On-chain data provided by GeckoTerminal. Sell quotes by Jupiter.
+Data by CoinGecko API. On-chain data provided by GeckoTerminal. Sell quotes by Jupiter.

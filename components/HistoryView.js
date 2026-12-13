@@ -109,7 +109,7 @@ export function HistoryView({ mint }) {
         <p className="mini-note"><b>Backfill, not Egress snapshots.</b> Past daily volume and price for the main pool{d.backfill?.pool ? " (" + d.backfill.pool + ")" : ""} from CoinGecko onchain OHLCV. This is trading activity, not exit cost: falling volume alone doesn't mean the exit got harder.</p>
         <BackfillChart days={d.backfill?.days || []} />
       </section>
-      <p className="mini-note">Data provided by CoinGecko. Sell quotes by Jupiter (read-only). Snapshots stored by Egress: token address, time and what the check found; nothing about visitors.</p>
+      <p className="mini-note">Data by CoinGecko API. Sell quotes by Jupiter (read-only). Snapshots stored by Egress: token address, time and what the check found; nothing about visitors.</p>
     </div>
   );
 }

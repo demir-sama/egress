@@ -114,9 +114,9 @@ export function Results({ d, openSym, isDemo, onDemo, diff, refreshing }) {
       {!empty && <ComeBack d={d} isDemo={isDemo} watched={watched} copied={copied} onCopy={() => { navigator.clipboard?.writeText(window.location.href); setCopied(true); setTimeout(() => setCopied(false), 1600); }} />}
       {d.uncheckedLocks > 0 && <p className="mini-note">Safety checks (freeze, mint, holders) cover the {d.lockLimit || 12} largest tokens. {d.uncheckedLocks} smaller holding{d.uncheckedLocks > 1 ? "s were" : " was"} judged on liquidity only.</p>}
       <footer className="attrib">
-        <span>Data provided by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">CoinGecko</a></span>
-        <span>On-chain data provided by <a href="https://www.geckoterminal.com" target="_blank" rel="noreferrer">GeckoTerminal</a></span>
-        <span>Data by CoinGecko API</span><span>Sell quotes by <a href="https://jup.ag" target="_blank" rel="noreferrer">Jupiter</a> (read-only)</span>
+        <span><a href="https://www.coingecko.com/en/api?utm_source=egress&utm_medium=referral" target="_blank" rel="noreferrer">Data by CoinGecko API</a></span>
+        <span><a href="https://www.geckoterminal.com/?utm_source=egress&utm_medium=referral" target="_blank" rel="noreferrer">On-chain data provided by GeckoTerminal</a></span>
+        <span>Sell quotes by <a href="https://jup.ag" target="_blank" rel="noreferrer">Jupiter</a> (read-only)</span>
         <span className="note">Estimates use total pool liquidity (constant-product approximation); live quotes are Jupiter's best route to USDC at the moment of the check. Not financial advice.</span>
       </footer>
     </section>
