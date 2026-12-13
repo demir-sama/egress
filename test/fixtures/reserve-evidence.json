@@ -1,0 +1,146 @@
+{
+ "capturedAt": "2026-12-13T19:00:00+01:00",
+ "source": "CoinGecko onchain API (pro): /onchain/networks/solana/tokens/{mint} (total_reserve_in_usd), /tokens/{mint}/pools (reserve_in_usd), /pools/multi/{pools}?include_composition=true (base/quote_token_liquidity_usd). Token side = the liquidity of the side holding that token, summed over the token's pools.",
+ "tokens": [
+  {
+   "symbol": "CBUCKS",
+   "mint": "DtcicPCKTKeAh7TDEzTym3hXeoHAoMiBdYJhMYxZpump",
+   "pools": 13,
+   "poolsWithComposition": 13,
+   "totalReserveInUsd": 93818.9,
+   "sumPoolReserveInUsd": 196117.21,
+   "sumPoolCompositionUsd": 196117.2,
+   "sumTokenSideUsd": 94107.08
+  },
+  {
+   "symbol": "GEOD(SOL)",
+   "mint": "7JA5eZdCzztSfQbJvS8aVVxMFfd81Rs9VvwnocV1mKHu",
+   "pools": 89,
+   "poolsWithComposition": 87,
+   "totalReserveInUsd": 418901.9,
+   "sumPoolReserveInUsd": 9505500.9,
+   "sumPoolCompositionUsd": 9493596.52,
+   "sumTokenSideUsd": 1409860.64
+  },
+  {
+   "symbol": "DOCTORDOOM",
+   "mint": "cpdTa5F3Trz2h5vvFfHT7jSM7F5CGvzxfQQRnaQpump",
+   "pools": 3,
+   "poolsWithComposition": 2,
+   "totalReserveInUsd": 1483.79,
+   "sumPoolReserveInUsd": 1977.34,
+   "sumPoolCompositionUsd": 1977.34,
+   "sumTokenSideUsd": 1489.83
+  },
+  {
+   "symbol": "BODO",
+   "mint": "Gci6mHTkjFLoUcJSptmAEu4fRCC9XUpChCatLPYBDfux",
+   "pools": 1,
+   "poolsWithComposition": 1,
+   "totalReserveInUsd": 777.67,
+   "sumPoolReserveInUsd": 1503.47,
+   "sumPoolCompositionUsd": 1503.47,
+   "sumTokenSideUsd": 751.73
+  },
+  {
+   "symbol": "Stimmy",
+   "mint": "HgKjC2bdRuLKmNBiwZXYFJLyUoZAqb8reUXFLEjdbonk",
+   "pools": 5,
+   "poolsWithComposition": 5,
+   "totalReserveInUsd": 4040.33,
+   "sumPoolReserveInUsd": 22579.89,
+   "sumPoolCompositionUsd": 22579.89,
+   "sumTokenSideUsd": 19103.89
+  },
+  {
+   "symbol": "CONCENTRIC",
+   "mint": "AejoXuZM4ATs1bv2wk8iKiBUKNoBnxnnS4bzUDPxpump",
+   "pools": 15,
+   "poolsWithComposition": 15,
+   "totalReserveInUsd": 10477.66,
+   "sumPoolReserveInUsd": 30649.1,
+   "sumPoolCompositionUsd": 30685.9,
+   "sumTokenSideUsd": 10813.65
+  },
+  {
+   "symbol": "FAUCAT",
+   "mint": "AUNQGCVWy4kXuaYmrpx9qgNibc3Ze2fS5oPnUTQiDBEo",
+   "pools": 24,
+   "poolsWithComposition": 24,
+   "totalReserveInUsd": 12307.73,
+   "sumPoolReserveInUsd": 37723.3,
+   "sumPoolCompositionUsd": 37723.3,
+   "sumTokenSideUsd": 12206.69
+  },
+  {
+   "symbol": "BRUME",
+   "mint": "6rSz9pv4bBiNKu8vp6o53SLH6mcLkNhoTHUgVHrZpump",
+   "pools": 20,
+   "poolsWithComposition": 20,
+   "totalReserveInUsd": 9186.03,
+   "sumPoolReserveInUsd": 24778.78,
+   "sumPoolCompositionUsd": 24778.78,
+   "sumTokenSideUsd": 9357.52
+  },
+  {
+   "symbol": "CALYPSO",
+   "mint": "HSvdX4Z7UfMDcPtVZQtMNSDqchJqs6FAygCXuHCkpump",
+   "pools": 99,
+   "poolsWithComposition": 99,
+   "totalReserveInUsd": 70035.16,
+   "sumPoolReserveInUsd": 377641.15,
+   "sumPoolCompositionUsd": 377518.26,
+   "sumTokenSideUsd": 70270.22
+  },
+  {
+   "symbol": "ZK256",
+   "mint": "GfU6MjnZagCCbfiaFbnAvVpC92D4rQntt6hHGTLypump",
+   "pools": 20,
+   "poolsWithComposition": 20,
+   "totalReserveInUsd": 8004.44,
+   "sumPoolReserveInUsd": 25165.73,
+   "sumPoolCompositionUsd": 25165.73,
+   "sumTokenSideUsd": 7837.77
+  },
+  {
+   "symbol": "TWO",
+   "mint": "7jHGjfwer6d7eMjvPuHJdxpRxsQk7TDZ7BxVyHEFpump",
+   "pools": 48,
+   "poolsWithComposition": 48,
+   "totalReserveInUsd": 57364.47,
+   "sumPoolReserveInUsd": 225386.38,
+   "sumPoolCompositionUsd": 225382.32,
+   "sumTokenSideUsd": 57393.63
+  },
+  {
+   "symbol": "Punch",
+   "mint": "DYxN4rtm6pdVpW523M2Pn9Ero3Rm6Wu3ciN49BcRpump",
+   "pools": 21,
+   "poolsWithComposition": 21,
+   "totalReserveInUsd": 43991.55,
+   "sumPoolReserveInUsd": 101021.7,
+   "sumPoolCompositionUsd": 101021.7,
+   "sumTokenSideUsd": 43653.37
+  },
+  {
+   "symbol": "JOB",
+   "mint": "9Pq7aLAbhDG2tTnS22cm6kuysZVcZpLFE368HWuypump",
+   "pools": 30,
+   "poolsWithComposition": 29,
+   "totalReserveInUsd": 79086.19,
+   "sumPoolReserveInUsd": 189033.16,
+   "sumPoolCompositionUsd": 188978.71,
+   "sumTokenSideUsd": 79313.57
+  },
+  {
+   "symbol": "ADAM",
+   "mint": "97FCbGhuZRr8tkAH1YK5A5rLKJXzniRA6oQWizRrETCH",
+   "pools": 14,
+   "poolsWithComposition": 14,
+   "totalReserveInUsd": 20814.55,
+   "sumPoolReserveInUsd": 48203.95,
+   "sumPoolCompositionUsd": 48203.95,
+   "sumTokenSideUsd": 20808.79
+  }
+ ]
+}

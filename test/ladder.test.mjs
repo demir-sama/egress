@@ -40,8 +40,8 @@ test("missing quote falls back to a labelled estimate; no route is zero; no data
   assert.deepEqual([u.basis, u.receive, u.efficiency], ["none", null, null]);
 });
 
-test("known example: $100 into a $20,000 pool side (reserve $40,000) loses 100/(20000+100)", () => {
-  const r = rungRow(100, null, 40000, true);
+test("known example: $100 into a $20,000 token side (CoinGecko token total $20,000) loses 100/(20000+100)", () => {
+  const r = rungRow(100, null, 20000, true);
   assert.ok(Math.abs(r.estimatedPoolImpact - 100 / 20100) < 1e-12); assert.equal(r.executionShortfall, null); assert.equal(r.measure, "estimatedPoolImpact");
 });
 

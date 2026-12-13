@@ -38,14 +38,14 @@ test("Jupiter price impact is kept exactly as reported and never drives the verd
 });
 
 test("estimated pool impact is used only when no live quote exists", () => {
-  const h = hold({ value_usd: "100000", total_reserve_in_usd: "2000000" });
+  const h = hold({ value_usd: "100000", total_reserve_in_usd: "1000000" });
   const m = h.measures;
   assert.equal(m.executionShortfall, null);
   assert.equal(m.jupiterPriceImpact, null);
   assert.ok(Math.abs(m.estimatedPoolImpact.pct - 100000 / 1100000) < 1e-12);
   assert.equal(m.verdictMeasure, "estimatedPoolImpact");
   // With a quote, the model is still computed but not the verdict measure.
-  const q = hold({ value_usd: "100000", total_reserve_in_usd: "2000000" }, { quote: { ok: true, outUsd: 99500, priceImpactPct: 0.004 } });
+  const q = hold({ value_usd: "100000", total_reserve_in_usd: "1000000" }, { quote: { ok: true, outUsd: 99500, priceImpactPct: 0.004 } });
   assert.ok(q.measures.estimatedPoolImpact.pct > 0.05);
   assert.equal(q.measures.verdictMeasure, "executionShortfall");
   assert.equal(q.verdict, "walk", "a 0.5% shortfall wins over a 9% pool-impact estimate");
@@ -62,7 +62,7 @@ test("labels never mix: each text names only its own measurement", () => {
   assert.match(q.reason, /Execution shortfall/); assert.doesNotMatch(q.reason, /pool impact/i);
   assert.doesNotMatch(q.reason, /Jupiter price impact/);
   assert.equal(recoverableOf(q).kind, "shortfall");
-  const e = hold({ value_usd: "100000", total_reserve_in_usd: "2000000" });
+  const e = hold({ value_usd: "100000", total_reserve_in_usd: "1000000" });
   assert.match(e.reason, /Estimated pool impact/); assert.doesNotMatch(e.reason, /shortfall/i);
   assert.equal(recoverableOf(e).kind, "poolImpact");
   for (const h of [q, e]) assert.doesNotMatch(h.reason + recoverableOf(h).text, /(?<!Jupiter |pool )price impact/i, "no unnamed 'price impact'");

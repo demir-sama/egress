@@ -101,8 +101,8 @@ test("item 3: the easy-to-sell amount is labelled as an estimate from pool size"
   assert.equal(LABELS.estimateFromPool, "Estimate from pool size");
   const h = cbucks();
   assert.equal(h.sellableBasis, "estimate");
-  assert.ok(Math.abs(safeBuy(h) - 961.39) < 0.01, "the live page's $961 is unchanged");
-  assert.match(nextStep(h), /Sell up to \$961\.\d+ at a time \(estimate from pool size\)/);
+  assert.ok(Math.abs(safeBuy(h) - 1922.78) < 0.01, "2% of the token total over 98% (Run 19: the token total is no longer halved)");
+  assert.match(nextStep(h), /Sell up to \$1,922\.\d+ at a time \(estimate from pool size\)/);
 });
 
 test("item 3: when a live quote says the whole position sells under 2%, the basis is the quote, not the estimate", () => {

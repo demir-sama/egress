@@ -25,7 +25,7 @@ test("reveal: picks the biggest real gap in dollars", () => {
   const w = wallet([
     row({ address: "A1111111111111111111111111111111", symbol: "AAA", value_usd: "5000" }),                                  // open, no gap
     row({ address: "B1111111111111111111111111111111", symbol: "BBB", value_usd: "20", total_reserve_in_usd: "500" }),       // jammed: gap 20
-    row({ address: "C1111111111111111111111111111111", symbol: "CCC", value_usd: "400", total_reserve_in_usd: "8000" }),     // costly: gap about 36
+    row({ address: "C1111111111111111111111111111111", symbol: "CCC", value_usd: "400", total_reserve_in_usd: "4000" }),     // costly: gap about 36
   ]);
   const r = buildReveal({ ...LIVE, ...w });
   assert.equal(r.status, "gap");

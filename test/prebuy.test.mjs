@@ -7,13 +7,13 @@ import { actionGet } from "../lib/action-meta.js";
 const row = (reserve, value = 500) => ({ address: "Tok1111111111111111111111111111111111111111", token_type: "spl", symbol: "TOK", name: "Token", price_usd: "1", value_usd: String(value), balance: String(value), total_reserve_in_usd: String(reserve), coingecko_coin_id: "tok" });
 
 test("model round trip: buy then sell into the same pools, both moves cost", () => {
-  const rt = modelRoundTrip(2000, 92729.32); // the demo token's recorded pool size
+  const rt = modelRoundTrip(2000, 92729.32); // the demo token's recorded CoinGecko token total, used as the pool side
   assert.equal(rt.basis, "estimate");
-  const T = 92729.32 / 2;
+  const T = 92729.32;
   assert.ok(Math.abs(rt.buyCost - 2000 / (T + 2000)) < 1e-12);
   const hold = 2000 * (1 - rt.buyCost);
   assert.ok(Math.abs(rt.getBack - hold * (1 - estimateExit(hold, 92729.32).slip)) < 1e-9);
-  assert.ok(rt.lostPct > 0.07 && rt.lostPct < 0.09, String(rt.lostPct));
+  assert.ok(rt.lostPct > 0.03 && rt.lostPct < 0.05, String(rt.lostPct));
   assert.ok(Math.abs(rt.put - rt.getBack - rt.lost) < 1e-9);
 });
 

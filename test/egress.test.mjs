@@ -7,7 +7,7 @@ const NOW = Date.parse("2026-12-13T00:00:00Z");
 const row = (o) => ({ address: "Mint1111111111111111111111111111111", symbol: "TKN", name: "Token", token_type: "spl", value_usd: "100", total_reserve_in_usd: "1000000", ...o });
 
 test("estimateExit: constant-product math", () => {
-  const e = estimateExit(1000, 100000); // T = 50,000
+  const e = estimateExit(1000, 50000); // T = 50,000: the token total is the pool side, not halved
   assert.ok(Math.abs(e.slip - 1000 / 51000) < 1e-12);
   assert.ok(Math.abs(e.receive - 1000 * (1 - 1000 / 51000)) < 1e-9);
   assert.ok(Math.abs(e.sellableAt2 - (0.02 * 50000) / 0.98) < 1e-9);
