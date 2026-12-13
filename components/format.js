@@ -22,3 +22,14 @@ export function whenLabel(iso) {
   if (!t || Number.isNaN(t.getTime())) return "";
   return t.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZoneName: "short" });
 }
+
+/** "just now", "2 min ago", "3 h ago" relative to now (ms). @param {string|null|undefined} iso @param {number} now */
+export function agoLabel(iso, now) {
+  const t = iso ? new Date(iso).getTime() : NaN;
+  if (!Number.isFinite(t) || !now) return "";
+  const s = Math.max(0, Math.round((now - t) / 1000));
+  if (s < 60) return "just now";
+  if (s < 3600) return Math.round(s / 60) + " min ago";
+  if (s < 86400) return Math.round(s / 3600) + " h ago";
+  return Math.round(s / 86400) + " d ago";
+}

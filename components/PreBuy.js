@@ -6,7 +6,7 @@ import { HoldingCard, Trend, DataBadge } from "./HoldingCard";
 import { Useful } from "./Results";
 import { Ladder } from "./Ladder";
 import { TokenWatchButton } from "./TokenWatch";
-import { usd, pct, whenLabel } from "./format";
+import { usd, pct, whenLabel, agoLabel } from "./format";
 import { LABELS, sellBasisLabel, priceQuoteLabel, safetyLabel } from "../lib/labels.js";
 import { safeBuyText } from "../lib/prebuy.js";
 
@@ -63,7 +63,8 @@ export function PreBuyResult({ r, share }) {
   const rt = r.roundTrip;
   // Times are shown in the reader's own zone, so they render after mount (the server runs in UTC; this avoids a hydration mismatch).
   const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const [now, setNow] = useState(0);
+  useEffect(() => { setMounted(true); setNow(Date.now()); }, []);
   const when = mounted ? whenLabel(r.fetchedAt) : "";
   const basis = r.source === "snapshot" ? "Sample" : rt?.basis === "quote" ? "Live quotes" : "Estimate";
   return (
@@ -73,6 +74,17 @@ export function PreBuyResult({ r, share }) {
       <h2 id="pb-h" className="pb-line">{r.line || "Egress can't tell what you'd get back for this one."}</h2>
       {r.note && <p className="rv-fine">{r.note}</p>}
       {r.priceNote && <p className="rv-fine">{r.priceNote}</p>}
+      {rt && rt.hold > 0 && (
+        <section className={"pb-vs" + (rt.basis === "quote" ? " is-live" : "")} aria-labelledby="pb-vs-h">
+          <h3 id="pb-vs-h" className="pb-vs-h">Price on screen vs real exit</h3>
+          <div className="pb-vs-grid">
+            <div className="pb-vs-cell"><span className="pb-vs-k">On screen</span><b className="pb-vs-n">{usd(Math.round(rt.hold * 100) / 100)}</b><span className="pb-vs-s">what CoinGecko's price says the tokens your {usd(rt.put)} buys are worth</span></div>
+            <span className="pb-vs-arrow" aria-hidden="true">→</span>
+            <div className="pb-vs-cell"><span className="pb-vs-k">Real exit</span><b className="pb-vs-n">{usd(Math.round(rt.getBack * 100) / 100)}</b><span className="pb-vs-s">{rt.basis === "quote" ? "what a live Jupiter sale of those tokens returns" : "what selling them returns, estimated from pool size (no live quote came back)"}</span></div>
+          </div>
+          <p className="pb-vs-gap">{rt.hold - rt.getBack >= 0.005 ? <>The real exit is <b>{usd(Math.round((rt.hold - rt.getBack) * 100) / 100)}</b> ({pct(Math.max(0, 1 - rt.getBack / rt.hold))}) less than the price on screen says.</> : <>The real exit matches the price on screen.</>}</p>
+        </section>
+      )}
       {rt && (
         <dl className="stats pb-stats">
           <div><dt>You put in</dt><dd><b>{usd(rt.put)}</b></dd></div>
@@ -86,7 +98,9 @@ export function PreBuyResult({ r, share }) {
       <ul className="pb-reasons">{r.reasons.map((t, i) => <li key={i}>{t}</li>)}</ul>
       {r.trend && <Trend tr={{ ...r.trend }} />}
       <p className="basis-line"><span className={"basis" + (basis === "Live quotes" ? " live" : "")}>{basis}</span> {r.confidence && <span className={"chip chip-sm conf-" + r.confidence}>{priceQuoteLabel({ price: r.confidence })}</span>} {r.safetyChecks?.status && <span className={"chip chip-sm safety-" + r.safetyChecks.status}>{safetyLabel({ safety: r.safetyChecks.status })}</span>} <span className="mini-note">{basis === "Live quotes" ? "Jupiter was asked" + (when ? " at " + when : "") + " what " + usd(r.usd) + " would buy, and what selling those tokens straight back would return." : basis === "Sample" ? "Saved real data, not today's price." : "Worked out" + (when ? " at " + when : "") + " from how much money sits in its trading pools. No live quote came back."}</span></p>
+      {r.freshness?.length > 0 && <p className="mini-note pb-fresh"><span className="pb-fresh-k">Data freshness:</span> {r.freshness.map((f, i) => <span key={f.source}>{i > 0 ? " · " : ""}{f.source} ({f.what}), {mounted ? agoLabel(f.at, now) || "time unknown" : "…"}</span>)}</p>}
       {r.safetyChecks?.status === "incomplete" && <p className="mini-note pb-safety-note">No data came back for its {r.safetyChecks.missing.join(" and ")} (from CoinGecko{r.safetyChecks.missing.some((m) => /authority/.test(m)) ? " or a direct Solana read" : ""}), so Egress can't say whether that is safe. Missing is never counted as safe.</p>}
+      {r.holding?.holders?.source === "solana" && <p className="mini-note pb-chain-note">CoinGecko had no holder split for it, so Egress read the 20 largest token accounts and the total supply on Solana directly (source: Solana on-chain). Top 10 accounts hold {r.holding.holders.top10.toFixed(1)}%. Pools and exchanges count as accounts.</p>}
       {r.holding?.lockSources && (r.holding.lockSources.freeze === "solana" || r.holding.lockSources.mint === "solana") && <p className="mini-note pb-chain-note">CoinGecko had no value for its {[r.holding.lockSources.freeze === "solana" && "freeze authority", r.holding.lockSources.mint === "solana" && "mint authority"].filter(Boolean).join(" or ")}, so Egress read the token's mint account on Solana directly (source: Solana on-chain{r.holding.tokenProgram === "token-2022" ? ", Token-2022" : ""}): {r.holding.lockSources.freeze === "solana" ? "freeze authority " + (r.holding.locks?.freeze ? "still set" : "revoked") : ""}{r.holding.lockSources.freeze === "solana" && r.holding.lockSources.mint === "solana" ? ", " : ""}{r.holding.lockSources.mint === "solana" ? "mint authority " + (r.holding.locks?.mint ? "still set" : "revoked") : ""}.</p>}
       {r.matches?.length > 1 && (
         <p className="mini-note pb-matches">Not the one you meant? {r.matches.slice(1).map((m, i) => <span key={m.mint}>{i > 0 ? ", " : ""}<a href={"/check/" + m.mint + "?amount=" + r.usd}>{m.symbol}{m.name && m.name !== m.symbol ? " (" + m.name + ")" : ""}</a></span>)}. Always compare the address with the project's own site.</p>

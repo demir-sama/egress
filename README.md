@@ -12,13 +12,20 @@
 3. Open **See the proof** for the evidence list (each signal with its value, threshold and source, including "Solana on-chain" for freeze and mint authority).
 4. Back on the home page, press **See a trapped token** for the demo wallet: shown value vs what it would really sell for.
 
+**Screens** (desktop and phone)
+
+| Home with one-click examples | CBUCKS check: price on screen vs real exit | Demo wallet Exit Gap |
+|---|---|---|
+| ![Home, desktop](docs/img/home-desktop.png) | ![CBUCKS check, desktop](docs/img/check-cbucks-desktop.png) | ![Wallet Exit Gap, desktop](docs/img/wallet-exit-gap-desktop.png) |
+| ![Home, phone](docs/img/home-phone.png) | ![CBUCKS check, phone](docs/img/check-cbucks-phone.png) ![Biggest easy buy, phone](docs/img/check-cbucks-exit-phone.png) | ![Wallet Exit Gap, phone](docs/img/wallet-exit-gap-phone.png) |
+
 ## Run it
 ```bash
 git clone https://github.com/demir-sama/egress && cd egress
 npm install
 cp .env.example .env.local   # add CG_DEMO_KEY: a free CoinGecko Demo key from https://www.coingecko.com/en/api
 npm run dev                  # http://localhost:3000, then try /check/demo?amount=1000 or /?demo=1
-npm test                     # 172 unit tests, no network
+npm test                     # 182 unit tests, no network
 npm run build
 # optional browser smoke test:
 npm i --no-save playwright && npx playwright install chromium
@@ -43,7 +50,7 @@ git clone https://github.com/demir-sama/egress && cd egress
 cp .env.example .env.local   # optional: add CG_DEMO_KEY (free CoinGecko Demo key). With no key the demo wallet runs on the recorded sample
 npm install
 npm run dev                  # open http://localhost:3000, type BONK and $500, press "Check the exit" (or open /check/demo?amount=2000)
-npm test                     # 172 unit tests, no network
+npm test                     # 182 unit tests, no network
 npm i --no-save playwright && npx playwright install chromium
 BASE_URL=http://localhost:3000 npm run test:e2e   # browser smoke test: check before you buy, share link, demo token, reveal, Why?, 390 px, Blink
 ```
@@ -54,6 +61,9 @@ BASE_URL=http://localhost:3000 npm run test:e2e   # browser smoke test: check be
 ## Check before you buy (new, 13 Dec)
 - **The home page leads with it.** The token box takes a name, symbol or mint address (resolved with CoinGecko's onchain pool search: exact symbol first, then most money in pools, with "Not the one you meant?" alternatives). Amount in US dollars.
 - **Biggest easy buy from live quotes.** When Jupiter quotes the simulator sizes, the biggest buy that's still easy to sell is the largest size where it and every smaller size lose under 2% (the same 2% threshold as everywhere), labelled "Backed by a live quote", so it always agrees with the simulator's "Up to $X sells for under a 2% loss". The pool-size figure stays as the fallback when quotes are missing and is shown beside it, labelled "Estimate from pool size".
+- **Price on screen vs real exit.** Right under the sentence: what CoinGecko's price says the tokens your buy gets are worth, next to what a live Jupiter sale of them returns, and the gap in dollars and percent. Labelled as an estimate when no live quote came back.
+- **Data freshness line.** Each check says where its key figures came from and how long ago they were fetched: CoinGecko (price and pools), Jupiter quote, Solana on-chain. Only real fetch times are shown.
+- **Safer sell size on wallets uses live quotes too.** For narrow or jammed holdings with a live quote, the wallet card, its next step and the Blink use the largest simulator size that sells under 2% on live Jupiter quotes, labelled "Backed by a live quote"; the pool-size estimate stays as the fallback and is shown beside it.
 - **Round trip in plain words.** Two read-only Jupiter quotes: what $V of USDC buys, then what selling those tokens straight back returns. If Jupiter doesn't answer, the same pool model as the exit engine: the buy costs V / (T + V), and selling what you got costs the same formula again (T = CoinGecko's token total, not halved). Labelled "Live quotes" or "Estimate".
 - **Light.** Green when the round trip loses 2% or less and nothing is flagged. Amber over 2%, or a warning (mint rights, a few wallets holding most of it, a young pool, a thin crowd). Red over 10%, or a red flag (impostor, honeypot, freeze, no route, under $1,000 in pools). Grey when CoinGecko can't price it. (`PREBUY` in `lib/prebuy.js`, unit-tested.)
 - **Biggest buy that's still easy to sell**: the exit engine's under-2% size for the position you'd hold, labelled **Estimate from pool size** (it comes from the pool-size model; it reads "Backed by a live quote" only when a live quote already shows the whole position sells under 2%).
@@ -174,6 +184,8 @@ Each card lists every signal with its value, threshold, source and result (Block
 
 ## How Solana is used
 - Solana onchain data: SPL token balances, pools on Solana DEXes, token mint and freeze authorities.
+- **Holder split from Solana when CoinGecko has none** (`lib/holders-onchain.js`): `getTokenLargestAccounts` (the 20 largest token accounts) plus `getTokenSupply`, exact BigInt maths, labelled "Solana on-chain". Accounts 21 to 40 aren't returned, so they are counted in "Everyone else", never guessed. Pools and exchanges count as accounts. The public mainnet RPC rate-limits this call hard, so on a busy minute the read can fail; then the split stays missing and Safety checks stay Incomplete. A dedicated `SOLANA_RPC_URL` makes it reliable.
+- **Blink icon** is an absolute PNG URL ending in .png (`/api/actions/icon/door.png`, image/png), as Blink inspectors expect.
 - **Direct Solana read of the mint account** (`lib/mint-authority.js`): when CoinGecko returns null for a token's freeze or mint authority, Egress reads the mint account itself over Solana JSON-RPC (`getMultipleAccounts`, public mainnet RPC or `SOLANA_RPC_URL`) and parses the mint and freeze authority options. One parser covers both token programs: SPL Token and Token-2022 share the first 82 bytes of the mint layout (CBUCKS is Token-2022). The evidence list shows the source as "Solana on-chain". It fills only the fields CoinGecko left null and never overwrites a CoinGecko value; if the read fails the field stays missing and Safety checks stay Incomplete (missing is never counted as safe). Tested on real mainnet fixtures for BONK (SPL Token, both revoked), CBUCKS (Token-2022, both revoked) and USDC (SPL Token, both set).
 - Live quotes from Jupiter, Solana's swap aggregator (read-only): USDC → token for the buy and token → USDC for the sale.
 - Solscan links for every wallet on the crowd dance floor.
@@ -317,7 +329,7 @@ flowchart LR
 | Presentation | `app/page.js`, `components/` | Rendering only; no business rules in the UI. |
 
 ### Why it is built this way
-- **Engine as pure functions** so every verdict is unit-tested without the network (`npm test`, 172 tests, including the reveal (biggest real gap, no-gap case, Live quote / Estimate / Sample label) and the snapshot fallback, and including a check that the "sellable at up to 2%" figure really costs 2% under the same model, and that the recorded demo produces all three verdicts and an impostor).
+- **Engine as pure functions** so every verdict is unit-tested without the network (`npm test`, 182 tests, including the reveal (biggest real gap, no-gap case, Live quote / Estimate / Sample label) and the snapshot fallback, and including a check that the "sellable at up to 2%" figure really costs 2% under the same model, and that the recorded demo produces all three verdicts and an impostor).
 - **Credit budget** (Analyst path): one wallet check costs 1 balances call plus 2 calls (info + pools) for each of the 12 largest tokens. Smaller holdings are judged on liquidity alone and labelled as such, which keeps a 100-token whale under ~25 calls. Recent trades are fetched only when a user opens a door.
 - **Caching**: identical calls are served from memory within 60 s while the Analyst plan is primary, and for 5 to 30 minutes per endpoint while the free Demo plan is primary (see the plan table above). Concurrent identical calls share one request, so a shared link going round doesn't multiply API usage. Live responses are also cached by Vercel's CDN: the demo wallet for 30 min, other wallets for 5 min, token checks and recent sells for 10 min. Non-live responses (snapshot, errors) are `private`.
 - **Rate limits**: our own 30 requests/min per IP protects the key; on a CoinGecko 429 the client waits 1.2 s and retries once, then the UI says so plainly instead of showing a blank screen. The demo wallet always renders, falling back to the recorded snapshot.
@@ -326,7 +338,7 @@ flowchart LR
 
 ## Tests
 ```bash
-npm test   # 172 tests: price-uncertain bucket (shown = recoverable + gap + uncertain), deciding-row order, evidence rows (missing never passes, thin never malicious, one deciding row), deep-and-widely-traded rule, reference-price disputes, one token-check engine, exit health history (trends compare like with like, alerts, backfill, shards, cron schedule), the three measurements, sell simulator, recoverable rule, check before you buy (round trip, lights, reasons, search ranking, inputs, Blink), Action metadata and read-only buttons, OHLCV trend maths, .sol names, exit math, verdict thresholds, quotes, Unknown, crowd math and thresholds, reveal and labels, snapshot fallback, plan switching, cooldowns, cache
+npm test   # 182 tests: price-uncertain bucket (shown = recoverable + gap + uncertain), deciding-row order, evidence rows (missing never passes, thin never malicious, one deciding row), deep-and-widely-traded rule, reference-price disputes, one token-check engine, exit health history (trends compare like with like, alerts, backfill, shards, cron schedule), the three measurements, sell simulator, recoverable rule, check before you buy (round trip, lights, reasons, search ranking, inputs, Blink), Action metadata and read-only buttons, OHLCV trend maths, .sol names, exit math, verdict thresholds, quotes, Unknown, crowd math and thresholds, reveal and labels, snapshot fallback, plan switching, cooldowns, cache
 ```
 
 ## Build log (from 1 December, real git history)

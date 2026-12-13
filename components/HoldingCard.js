@@ -28,7 +28,10 @@ export function Door({ verdict, open, delay = 0 }) {
 
 function Holders({ h }) {
   if (!h.holders) return null;
-  const parts = [["Top 10 wallets", h.holders.top10, "#FF5A4E"], ["Next 10", h.holders.next10, "#FFB547"], ["Next 20", h.holders.next20, "#C9D6CD"], ["Everyone else", h.holders.rest, "#2E3D35"]];
+  const chain = h.holders.source === "solana";
+  const parts = chain
+    ? [["Top 10 accounts", h.holders.top10, "#FF5A4E"], ["Next 10", h.holders.next10, "#FFB547"], ["Everyone else", h.holders.rest, "#2E3D35"]]
+    : [["Top 10 wallets", h.holders.top10, "#FF5A4E"], ["Next 10", h.holders.next10, "#FFB547"], ["Next 20", h.holders.next20, "#C9D6CD"], ["Everyone else", h.holders.rest, "#2E3D35"]];
   return (
     <div className="holders">
       <div className="mini-k">Who holds it</div>
@@ -37,6 +40,7 @@ function Holders({ h }) {
         {parts.map(([k, v, col]) => <span key={k} style={{ width: Math.max(0, v) + "%", background: col }} />)}
       </div>
       <div className="bar-legend">{parts.map(([k, v, col]) => <span key={k}><i style={{ background: col }} />{k} {v.toFixed(0)}%</span>)}</div>
+      {chain && <div className="mini-note">Source: Solana on-chain (CoinGecko had no holder split). The 20 largest token accounts and the total supply, read directly; pools and exchanges count as accounts.</div>}
       {h.devHolding != null && h.devHolding > 0 && <div className="mini-note">Developer wallet holds {h.devHolding.toFixed(1)}%</div>}
     </div>
   );
@@ -211,7 +215,7 @@ export function HoldingCard({ h, d, i, defaultOpen, noLadder }) {
           <dl className="stats">
             <div><dt>If you sold it all now</dt><dd>{h.verdict === "unknown" ? "Unknown" : <>about <b>{usd(h.est.receive)}</b><span className="dd-sub">{h.est.basis === "quote" ? "live quote" : "estimate"}</span></>}</dd></div>
             <Measures h={h} />
-            <div><dt>Most you can sell at once with under 2% estimated pool impact</dt><dd>{h.verdict === "unknown" ? "Unknown" : <>{h.est.sellableAt2 >= h.value ? "All of it" : <b>{usd(h.est.sellableAt2)}</b>} <span className="chip chip-sm">{sellBasisLabel(h.sellableBasis)}</span></>}</dd></div>
+            {h.safeSell && h.safeSell.basis === "quote" ? <div><dt>Most you can sell at once with under a 2% loss</dt><dd>{h.safeSell.usd == null ? <b>Under {usd(h.safeSell.below)}</b> : <b>{h.safeSell.atLeast ? "At least " : "Up to "}{usd(h.safeSell.usd)}</b>} <span className="chip chip-sm">{sellBasisLabel("quote")}</span><span className="dd-sub">Live Jupiter sell quotes at $100 to $10,000. Pool-size estimate: {h.est.sellableAt2 >= h.value ? "all of it" : "about " + usd(h.est.sellableAt2)} <span className="chip chip-sm">{sellBasisLabel("estimate")}</span></span></dd></div> : <div><dt>Most you can sell at once with under 2% estimated pool impact</dt><dd>{h.verdict === "unknown" ? "Unknown" : <>{h.est.sellableAt2 >= h.value ? "All of it" : <b>{usd(h.est.sellableAt2)}</b>} <span className="chip chip-sm">{sellBasisLabel(h.sellableBasis)}</span></>}</dd></div>}
             <div><dt>{LABELS.tokenLiquidity}</dt><dd>{h.reserveKnown || h.tokenType === "native" ? usd(h.reserve) : "Unknown"}<span className="dd-sub">{LABELS.tokenLiquidityNote}</span></dd></div>
             {h.ageDays != null && <div><dt>Trading since</dt><dd>{h.ageDays < 1 ? "less than a day" : Math.round(h.ageDays) + " days ago"}</dd></div>}
           </dl>

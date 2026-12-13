@@ -62,3 +62,11 @@ test("buildLadder gives the same rows the simulator shows", () => {
   assert.equal(d.summary.easyUpTo, 500);
   assert.equal(ladderSafeBuy(d.rows).usd, 500);
 });
+
+test("agoLabel reads fetch times in plain words", async () => {
+  const { agoLabel } = await import("../components/format.js");
+  const now = Date.parse("2026-12-13T21:00:00Z");
+  assert.equal(agoLabel("2026-12-13T20:59:30Z", now), "just now");
+  assert.equal(agoLabel("2026-12-13T20:58:00Z", now), "2 min ago");
+  assert.equal(agoLabel(null, now), "");
+});
