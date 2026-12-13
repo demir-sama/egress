@@ -11,6 +11,6 @@ State on 13 Dec 2026: all milestones are shipped and live at https://egress-exit
 - M6 simplest first look: done (reveal of the biggest real gap, one main button, plain door cards with Why?, sample-first demo).
 - M7 fixes and restyle: done (new demo wallet, Connect wallet fix, dark restyle with text labels).
 - Tests: `npm test`, 72 passing.
-- Demo video (2:13, beginner-friendly): posted at https://youtu.be/BvDmHCDO4XM and linked at the top of the README.
+- Demo video (2:28, beginner-friendly): posted at https://youtu.be/WOcXNv92Wbc and linked at the top of the README.
 
 See the README Build log for the full commit history.
