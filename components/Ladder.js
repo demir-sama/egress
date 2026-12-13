@@ -6,7 +6,8 @@ import { dataLabel } from "../lib/recoverable.js";
 import { entryResult } from "../lib/ladder.js";
 
 const W = 600, H = 220, PADL = 48, PADR = 16, PADT = 14, PADB = 34;
-const tick = (n) => (n >= 1e6 ? "$" + n / 1e6 + "M" : n >= 1000 ? "$" + n / 1000 + "k" : "$" + n);
+const short1 = (x) => String(Math.round(x * 10) / 10);
+const tick = (n) => (n >= 1e6 ? "$" + short1(n / 1e6) + "M" : n >= 1000 ? "$" + (n >= 1e4 ? Math.round(n / 1000) : short1(n / 1000)) + "k" : "$" + Math.round(n));
 
 function label(r, d, now) {
   if (d.source === "snapshot") return { key: "sample", text: "Recorded sample" };
@@ -52,7 +53,7 @@ export function Ladder({ token, custom, auto = true, what = "your amount" }) {
   const [mine, setMine] = useState(custom ? String(Math.round(custom * 100) / 100) : "");
   const [entry, setEntry] = useState("");
   const [started, setStarted] = useState(auto);
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(0);
 
   async function load(c) {
     setBusy(true); setErr("");
@@ -87,7 +88,7 @@ export function Ladder({ token, custom, auto = true, what = "your amount" }) {
         <tbody>
           {d.rows.map((r) => { const l = label(r, d, now); return (
             <tr key={r.usd} className={r.usd === d.custom ? "is-custom" : ""}>
-              <th scope="row" className="num">{usd(r.usd)}{r.usd === d.custom ? <span className="dd-sub">{what}</span> : null}</th>
+              <th scope="row" className="num">{usd(r.usd)}{r.usd === d.custom ? <span className="dd-sub">{custom && Math.abs(d.custom - Math.round(custom * 100) / 100) < 0.005 ? what : "your amount"}</span> : null}</th>
               <td className="num">{r.receive == null ? "Unknown" : "about " + usd(Math.round(r.receive * 100) / 100)}{r.notes?.length ? <sup>*</sup> : null}</td>
               <td className="num">{r.loss == null ? "Unknown" : pct(Math.max(0, r.loss))}</td>
               <td><span className={"chip chip-sm chip-" + l.key}>{l.text}</span></td>

@@ -14,8 +14,9 @@ const CONF_WHY = {
 
 /** Wallet-level freshness, recomputed every 30 s so a cached answer shows its real age. */
 function useNow() {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(t); }, []);
+  // null on the server and the first client render, so server HTML and hydration match; the real clock starts after mount.
+  const [now, setNow] = useState(null);
+  useEffect(() => { setNow(Date.now()); const t = setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(t); }, []);
   return now;
 }
 
@@ -23,6 +24,7 @@ export function Freshness({ d }) {
   const now = useNow();
   if (d.source === "snapshot") return <span className="chip chip-sample">Recorded sample · {String(d.capturedAt || "").slice(0, 16).replace("T", " ")} UTC</span>;
   const at = Date.parse(d.fetchedAt || "");
+  if (now == null) return <span className="chip">Checked</span>;
   if (!Number.isFinite(at)) return <span className="chip chip-cached">Cached</span>;
   const age = Math.max(0, now - at);
   return age <= 120_000 ? <span className="chip chip-live">Live · checked just now</span> : <span className="chip chip-cached">Cached · checked {ageText(age)} ago</span>;
@@ -108,7 +110,7 @@ export function Counted({ h, d }) {
   const now = useNow();
   const r = h.recoverable;
   if (!r) return null;
-  const l = dataLabel(r, d, h.quote?.at, now);
+  const l = now == null ? { key: r.basis === "quote" ? "live" : r.basis === "estimate" ? "estimate" : "unavailable", text: r.basis === "quote" ? "Quote" : r.basis === "estimate" ? "Estimate" : "Unavailable" } : dataLabel(r, d, h.quote?.at, now);
   return (
     <p className="counted"><span className={"chip chip-sm chip-" + l.key}>{l.text}</span> Counts as <b className="num">{usd(r.usd)}</b> of recoverable. <span className="counted-why">{r.text}</span></p>
   );
