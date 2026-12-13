@@ -60,6 +60,8 @@ function CopyLink({ href }) {
 /** The answer. @param {{ r: any, share: string }} p */
 export function PreBuyResult({ r, share }) {
   const L = LIGHT[r.light] || LIGHT.grey;
+  // Disputed reference price: never present it as the "on screen" price or a % loss against it.
+  const disputed = Boolean(r.holding?.refPrice?.uncertain);
   const rt = r.roundTrip;
   // Times are shown in the reader's own zone, so they render after mount (the server runs in UTC; this avoids a hydration mismatch).
   const [mounted, setMounted] = useState(false);
@@ -74,7 +76,16 @@ export function PreBuyResult({ r, share }) {
       <h2 id="pb-h" className="pb-line">{r.line || "Egress can't tell what you'd get back for this one."}</h2>
       {r.note && <p className="rv-fine">{r.note}</p>}
       {r.priceNote && <p className="rv-fine">{r.priceNote}</p>}
-      {rt && rt.hold > 0 && (
+      {rt && rt.hold > 0 && disputed && (
+        <section className="pb-vs pb-vs-disputed" aria-labelledby="pb-vs-h">
+          <h3 id="pb-vs-h" className="pb-vs-h">Price on screen vs real exit</h3>
+          <p className="pb-vs-gap"><b>CoinGecko's price looks wrong for this token, so we don't compare against it.</b> Its price is disputed (see the reasons below and the proof), so Egress doesn't show it as the price on screen or a % loss against it.</p>
+          <div className="pb-vs-grid">
+            <div className="pb-vs-cell"><span className="pb-vs-k">Real exit</span><b className="pb-vs-n">{usd(Math.round(rt.getBack * 100) / 100)}</b><span className="pb-vs-s">{rt.basis === "quote" ? "what a live Jupiter sale of the tokens your " + usd(rt.put) + " buys returns" : "what selling the tokens your " + usd(rt.put) + " buys returns, estimated from pool size (no live quote came back)"}</span></div>
+          </div>
+        </section>
+      )}
+      {rt && rt.hold > 0 && !disputed && (
         <section className={"pb-vs" + (rt.basis === "quote" ? " is-live" : "")} aria-labelledby="pb-vs-h">
           <h3 id="pb-vs-h" className="pb-vs-h">Price on screen vs real exit</h3>
           <div className="pb-vs-grid">

@@ -1,0 +1,39 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
+
+test("disputed reference price: the comparison box no longer calls it the price on screen or shows a % loss against it", () => {
+  const src = read("components/PreBuy.js");
+  assert.match(src, /const disputed = Boolean\(r\.holding\?\.refPrice\?\.uncertain\)/);
+  const start = src.indexOf("disputed && (");
+  const end = src.indexOf("!disputed && (");
+  assert.ok(start > 0 && end > start, "a disputed branch exists before the normal branch");
+  const branch = src.slice(start, end);
+  assert.match(branch, /CoinGecko's price looks wrong for this token, so we don't compare against it\./);
+  assert.doesNotMatch(branch, /pb-vs-k">On screen/);
+  assert.doesNotMatch(branch, /less than the price on screen/);
+  assert.match(branch, /Real exit/, "the real exit amount is still shown");
+});
+
+test("undisputed tokens keep the original comparison box (CBUCKS, JUP, BONK)", () => {
+  const src = read("components/PreBuy.js");
+  const normal = src.slice(src.indexOf("!disputed && ("));
+  assert.match(normal, /pb-vs-k">On screen/);
+  assert.match(normal, /less than the price on screen says/);
+  assert.match(normal, /The real exit matches the price on screen/);
+});
+
+test("demo token page shows the token symbol, not the word demo", () => {
+  const src = read("app/check/[token]/page.js");
+  assert.match(src, /token=\{res\.r \? res\.r\.symbol : res\.q\}/);
+  assert.doesNotMatch(src, /token\.toLowerCase\(\) !== "demo"/);
+});
+
+test("wallet summary uses the Price quote label instead of Confidence", () => {
+  const src = read("components/ExitGap.js");
+  assert.match(src, />Price quote: \{CONF\[g\.confidence\]\}</);
+  assert.doesNotMatch(src, /Confidence: \{/);
+  assert.match(src, /Live Jupiter quotes back/, "the explanation stays");
+});

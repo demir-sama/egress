@@ -89,7 +89,7 @@ export function ExitGap({ d }) {
           </ol>
         </div>
       )}
-      <p className="gap-conf"><span className={"chip conf-" + g.confidence}>Confidence: {CONF[g.confidence]}</span> Live Jupiter quotes back {pct(g.quotedShare)} of the shown value. {CONF_WHY[g.confidence]}</p>
+      <p className="gap-conf"><span className={"chip conf-" + g.confidence}>Price quote: {CONF[g.confidence]}</span> Live Jupiter quotes back {pct(g.quotedShare)} of the shown value. {CONF_WHY[g.confidence]}</p>
       <div className="gap-cover" role="note">
         <h3 className="gap-h3">What this check covered</h3>
         <ul>{cov.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>

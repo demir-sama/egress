@@ -9,7 +9,7 @@
     "start": "next start",
     "seed": "node scripts/record-seed.mjs",
     "test:e2e": "node scripts/e2e-smoke.mjs",
-    "test": "node --test test/egress.test.mjs test/watch.test.mjs test/crowd.test.mjs test/cg-client.test.mjs test/reveal.test.mjs test/wallet-connect.test.mjs test/actions.test.mjs test/prebuy.test.mjs test/recoverable.test.mjs test/ladder.test.mjs test/measures.test.mjs test/history.test.mjs test/evidence.test.mjs test/accuracy.test.mjs test/token-side.test.mjs test/onchain.test.mjs test/safebuy.test.mjs test/keyless.test.mjs test/holders-onchain.test.mjs test/safe-sell.test.mjs test/token-safe-sell.test.mjs"
+    "test": "node --test test/egress.test.mjs test/watch.test.mjs test/crowd.test.mjs test/cg-client.test.mjs test/reveal.test.mjs test/wallet-connect.test.mjs test/actions.test.mjs test/prebuy.test.mjs test/recoverable.test.mjs test/ladder.test.mjs test/measures.test.mjs test/history.test.mjs test/evidence.test.mjs test/accuracy.test.mjs test/token-side.test.mjs test/onchain.test.mjs test/safebuy.test.mjs test/keyless.test.mjs test/holders-onchain.test.mjs test/safe-sell.test.mjs test/token-safe-sell.test.mjs test/postjudge.test.mjs"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",

@@ -49,7 +49,7 @@ export default async function CheckPage({ params: p, searchParams: s }) {
       <section className="hero pb-hero">
         <div className="hero-copy">
           <p className="own-h">Check before you buy</p>
-          <PreBuyForm token={res.r && token.toLowerCase() !== "demo" ? res.r.symbol : res.q} amount={String(res.V)} compact />
+          <PreBuyForm token={res.r ? res.r.symbol : res.q} amount={String(res.V)} compact />
         </div>
       </section>
       {res.r ? <PreBuyResult r={res.r} share={share} /> : (

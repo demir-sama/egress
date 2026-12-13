@@ -25,7 +25,7 @@ git clone https://github.com/demir-sama/egress && cd egress
 npm install
 cp .env.example .env.local   # add CG_DEMO_KEY: a free CoinGecko Demo key from https://www.coingecko.com/en/api
 npm run dev                  # http://localhost:3000, then try /check/demo?amount=1000 or /?demo=1
-npm test                     # 190 unit tests, no network
+npm test                     # 194 unit tests, no network
 npm run build
 # optional browser smoke test:
 npm i --no-save playwright && npx playwright install chromium
@@ -47,10 +47,10 @@ Type a Solana token (name, symbol or address) and how much you'd spend. Egress a
 ### Run it in 2 minutes (earlier version)
 ```bash
 git clone https://github.com/demir-sama/egress && cd egress
-cp .env.example .env.local   # optional: add CG_DEMO_KEY (free CoinGecko Demo key). With no key the demo wallet runs on the recorded sample
+cp .env.example .env.local   # add CG_DEMO_KEY (free CoinGecko Demo key): live checks need it. With no key the demo token and demo wallet run on the recorded sample
 npm install
 npm run dev                  # open http://localhost:3000, type BONK and $500, press "Check the exit" (or open /check/demo?amount=2000)
-npm test                     # 190 unit tests, no network
+npm test                     # 194 unit tests, no network
 npm i --no-save playwright && npx playwright install chromium
 BASE_URL=http://localhost:3000 npm run test:e2e   # browser smoke test: check before you buy, share link, demo token, reveal, Why?, 390 px, Blink
 ```
@@ -135,7 +135,7 @@ All data is server-side from the CoinGecko API. Endpoints below work on the free
 - `GET /onchain/networks/solana/tokens/{address}`: price, decimals and total reserve for **Check before you buy**.
 - `GET /onchain/networks/solana/tokens/{address}/trades`: recent trades, used to compare your position with the largest and typical recent sell.
 - `GET /onchain/networks/solana/pools/{pool}/ohlcv/day?limit=15&token={mint}`: **"Is this door getting narrower?"** The main pool's daily volume and price for the last two weeks. Egress drops today's unfinished day and compares the average daily volume of the last 7 full days with the 7 before (`lib/trend.js`, unit-tested). Works on the free Demo plan, cached like every other call.
-**Estimated pool impact** (used only when there is no live quote): selling value V into a token side of T costs about V / (T + V) (constant-product approximation), where T is CoinGecko's token-level `total_reserve_in_usd` **as is**. Checked on 13 Dec 2026 against pool composition for 14 Solana tokens: that total counts only the token's own side of its pools (total ÷ token-side sum: 0.97 to 1.03 for 12 of 14; lower for the other two), while a pool's own `reserve_in_usd` counts both sides (it equals base plus quote liquidity). So the token total is used directly and a pool-level total would be halved. Before 14 Dec the model halved the token total, which counted its side twice and made the estimates about twice as cautious as they should be. Data is attributed in the app, on the share card and here as "Data by CoinGecko API", alongside "On-chain data provided by GeckoTerminal" (CoinGecko's attribution guide: https://brand.coingecko.com/resources/attribution-guide). The site footer shows "Built by Demir" apart from these credits. Jupiter quotes are labelled separately ("Sell quotes by Jupiter", "Live quote (Jupiter → USDC)").
+**Estimated pool impact** (used only when there is no live quote): selling value V into a token side of T costs about V / (T + V) (constant-product approximation), where T is CoinGecko's token-level `total_reserve_in_usd` **as is**. Checked on 13 Dec 2026 against pool composition for 14 Solana tokens: that total counts only the token's own side of its pools (total ÷ token-side sum: 0.97 to 1.03 for 12 of 14; lower for the other two), while a pool's own `reserve_in_usd` counts both sides (it equals base plus quote liquidity). So the token total is used directly and a pool-level total would be halved. An earlier version of the model halved the token total, which counted its side twice and made the estimates about twice as cautious as they should be. Data is attributed in the app, on the share card and here as "Data by CoinGecko API", alongside "On-chain data provided by GeckoTerminal" (CoinGecko's attribution guide: https://brand.coingecko.com/resources/attribution-guide). The site footer shows "Built by Demir" apart from these credits. Jupiter quotes are labelled separately ("Sell quotes by Jupiter", "Live quote (Jupiter → USDC)").
 
 ### Crowd check thresholds (`CROWD` in lib/egress.js, shown on screen)
 | Verdict | Rule (main pool, last 24 h) |
@@ -255,7 +255,7 @@ Set `CG_DEMO_KEY` (free Demo key) and `COINGECKO_API_KEY` (Analyst key). The sch
 ## Limits
 - **Estimates, not guarantees.** A quote is a price for that moment; the sale itself can pay differently. Egress never trades.
 - **Disputed prices stay disputed.** When CoinGecko's token price and the pools disagree (Stimmy on 13 Dec: deepest pool $0.000287, a real buy implies about $0.0000047), Egress sets the value aside as price uncertain instead of picking a number.
-- **Missing authority data** shows Missing and makes Safety checks read Incomplete (CBUCKS: CoinGecko and GeckoTerminal return no value for freeze and mint authority, 13 Dec; the mint is a Token-2022 token, and a direct read of the mint account showed both authorities revoked, but Egress doesn't read the chain for this, so it stays Incomplete). CoinGecko returns "unknown" for the honeypot flag on every Solana token we checked, so that flag also shows Missing and isn't counted.
+- **Missing authority data** shows Missing and makes Safety checks read Incomplete (CBUCKS: CoinGecko and GeckoTerminal return no value for freeze and mint authority, 13 Dec; the mint is a Token-2022 token. Egress now reads the mint account on Solana directly when CoinGecko has no value, and that read shows both authorities revoked, so CBUCKS shows Safety checks: Complete when the read succeeds. If a read fails, the field stays Missing and Safety checks stay Incomplete). CoinGecko returns "unknown" for the honeypot flag on every Solana token we checked, so that flag also shows Missing and isn't counted.
 - **Holders are shares only.** CoinGecko doesn't return top-holder addresses, so they can't be linked to Solscan; pool, token and crowd wallets are linked.
 - **History is young.** Daily snapshots started on 13 Dec 2026 (about one point per token so far); older days are OHLCV backfill, labelled as trading activity.
 - **Coverage.** Quotes for the 10 largest holdings, safety checks for the 12 largest (8 on the free plan), holdings under $1 skipped, at most 100 per wallet.
@@ -329,7 +329,7 @@ flowchart LR
 | Presentation | `app/page.js`, `components/` | Rendering only; no business rules in the UI. |
 
 ### Why it is built this way
-- **Engine as pure functions** so every verdict is unit-tested without the network (`npm test`, 190 tests, including the reveal (biggest real gap, no-gap case, Live quote / Estimate / Sample label) and the snapshot fallback, and including a check that the "sellable at up to 2%" figure really costs 2% under the same model, and that the recorded demo produces all three verdicts and an impostor).
+- **Engine as pure functions** so every verdict is unit-tested without the network (`npm test`, 194 tests, including the reveal (biggest real gap, no-gap case, Live quote / Estimate / Sample label) and the snapshot fallback, and including a check that the "sellable at up to 2%" figure really costs 2% under the same model, and that the recorded demo produces all three verdicts and an impostor).
 - **Credit budget** (Analyst path): one wallet check costs 1 balances call plus 2 calls (info + pools) for each of the 12 largest tokens. Smaller holdings are judged on liquidity alone and labelled as such, which keeps a 100-token whale under ~25 calls. Recent trades are fetched only when a user opens a door.
 - **Caching**: identical calls are served from memory within 60 s while the Analyst plan is primary, and for 5 to 30 minutes per endpoint while the free Demo plan is primary (see the plan table above). Concurrent identical calls share one request, so a shared link going round doesn't multiply API usage. Live responses are also cached by Vercel's CDN: the demo wallet for 30 min, other wallets for 5 min, token checks and recent sells for 10 min. Non-live responses (snapshot, errors) are `private`.
 - **Rate limits**: our own 30 requests/min per IP protects the key; on a CoinGecko 429 the client waits 1.2 s and retries once, then the UI says so plainly instead of showing a blank screen. The demo wallet always renders, falling back to the recorded snapshot.
@@ -338,7 +338,7 @@ flowchart LR
 
 ## Tests
 ```bash
-npm test   # 190 tests: price-uncertain bucket (shown = recoverable + gap + uncertain), deciding-row order, evidence rows (missing never passes, thin never malicious, one deciding row), deep-and-widely-traded rule, reference-price disputes, one token-check engine, exit health history (trends compare like with like, alerts, backfill, shards, cron schedule), the three measurements, sell simulator, recoverable rule, check before you buy (round trip, lights, reasons, search ranking, inputs, Blink), Action metadata and read-only buttons, OHLCV trend maths, .sol names, exit math, verdict thresholds, quotes, Unknown, crowd math and thresholds, reveal and labels, snapshot fallback, plan switching, cooldowns, cache
+npm test   # 194 tests: price-uncertain bucket (shown = recoverable + gap + uncertain), deciding-row order, evidence rows (missing never passes, thin never malicious, one deciding row), deep-and-widely-traded rule, reference-price disputes, one token-check engine, exit health history (trends compare like with like, alerts, backfill, shards, cron schedule), the three measurements, sell simulator, recoverable rule, check before you buy (round trip, lights, reasons, search ranking, inputs, Blink), Action metadata and read-only buttons, OHLCV trend maths, .sol names, exit math, verdict thresholds, quotes, Unknown, crowd math and thresholds, reveal and labels, snapshot fallback, plan switching, cooldowns, cache
 ```
 
 ## Build log (from 1 December, real git history)
