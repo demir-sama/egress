@@ -73,11 +73,17 @@ With no key or if the API fails, the demo wallet falls back to a **recorded snap
 - **Ops**: structured JSON logs for every request (wallet addresses shortened), `/api/health` for uptime checks, Vercel Speed Insights (Web Analytics ready behind `NEXT_PUBLIC_VERCEL_ANALYTICS=1`), strict security headers (CSP, HSTS, frame-ancestors none, nosniff, referrer and permissions policies), per-IP and per-instance rate limits.
 
 ## Which Coingecko plan the live site uses
-**The live site runs on Coingecko's free Demo plan** (api.coingecko.com, header `x-cg-demo-api-key`: about 10,000 credits a month, 100 calls a minute, 1 credit per call). The hackathon **Analyst key is only a backup**: any call that the Demo plan rejects, rate-limits or cannot afford goes to the Analyst plan automatically, until that key ends on 31 Dec 2026. After that, the app keeps working on Demo alone (and the demo wallet falls back to its recorded snapshot if Demo is out of credits).
+**Schedule (automatic, no action needed):** the live site uses the hackathon **Analyst plan as primary until judging ends, 22 Dec 2026 23:59:59 WAT**, and switches by itself to the **free Demo plan as primary from 23 Dec 2026 00:00 WAT**. Until 31 Dec the other plan is the automatic backup; after 31 Dec the Analyst key ends and Egress runs on Demo alone (the demo wallet falls back to its recorded snapshot if Demo is out of credits).
 
-`GET /api/health` shows the plan and per-instance counters (never any key): `"plan":"demo (free)"`, `cg.demo` and `cg.pro` call counts, cooldowns. Wallet and token responses carry an `x-egress-data-plan` header (`demo`, `analyst`, `demo+analyst-backup`, `cache` or `snapshot`), and server logs record the same per request.
+- The cutoff lives in `lib/cg-client.js` (`primaryPlan()`). `COINGECKO_DEMO_FROM` moves it (default `2026-12-22T23:59:59+01:00`); an unreadable value keeps the default.
+- `COINGECKO_PLAN=auto` (or unset) follows the schedule. `COINGECKO_PLAN=demo` or `COINGECKO_PLAN=analyst` fixes the plan by hand. `COINGECKO_TIER=demo` forces Demo only (tests).
+- The free Demo plan (api.coingecko.com, header `x-cg-demo-api-key`) allows about 10,000 credits a month and 100 calls a minute, 1 credit per call.
 
-| | Free Demo plan (primary) | Analyst plan (backup, until 31 Dec) |
+While Analyst is primary, if the Analyst key is rejected (401/403) the Demo plan answers that call. While Demo is primary, any Demo call that fails, is rate limited or runs out of credits goes to Analyst (until 31 Dec).
+
+`GET /api/health` shows the plan in use now and per-instance counters (never any key): `"plan":"analyst"` or `"demo (free)"`, plus `cg.planSetting` and `cg.demoFrom`, `cg.demo` and `cg.pro` call counts, cooldowns. Wallet and token responses carry an `x-egress-data-plan` header (`demo`, `analyst`, `demo+analyst-backup`, `cache` or `snapshot`), and server logs record the same per request.
+
+| | Free Demo plan (primary from 23 Dec) | Analyst plan (primary until 22 Dec, backup until 31 Dec) |
 |---|---|---|
 | Holdings | Solana RPC token accounts, priced with Coingecko onchain simple price + multi-token metadata. Tokens Coingecko can't price are not listed; wallets with over 90 token accounts are priced partially (common tokens first) | Coingecko wallet balances endpoint: every holding with value and reserve in one call |
 | Freeze, mint, holder and Crowd checks | 8 largest tokens plus SOL | 12 largest tokens plus SOL |
@@ -94,7 +100,7 @@ With no key or if the API fails, the demo wallet falls back to a **recorded snap
 | Token check before buying | 4 credits (token, info, pools, pool trades); 1 to 3 when the token was recently seen | 0 |
 Roughly 10,000 credits cover 330 to 590 cold wallet checks, or about 2,500 cold token checks, a month, and far more with caching. Per wallet: 1 call per 30 mints priced, 1 per 30 for metadata, and 3 per checked token (info, pools, pool trades). When Demo hits its limit, the Analyst backup answers; when both are out, the demo wallet shows its recorded snapshot and other wallets show a clear message. A Demo 429 pauses the Demo plan for 60 s (1 hour if the message says the monthly credits are gone) so traffic goes to the backup instead of hammering it.
 
-Set `CG_DEMO_KEY` (free Demo key) and `COINGECKO_API_KEY` (optional backup). `COINGECKO_PLAN=analyst` makes the Analyst plan primary; `COINGECKO_TIER=demo` forces Demo only (tests).
+Set `CG_DEMO_KEY` (free Demo key) and `COINGECKO_API_KEY` (Analyst key). The schedule above decides which is primary.
 
 ## Not included (and why)
 - **Email alerts**: free senders (for example Resend's free tier) need a verified sender domain to email arbitrary users, and Egress has no domain yet. Browser notifications are used instead.
@@ -152,7 +158,7 @@ flowchart LR
 
 ## Tests
 ```bash
-npm test   # 45 tests: exit math, verdict thresholds, quotes, Unknown, crowd math and thresholds, snapshot, plan switching, cooldowns, cache
+npm test   # 52 tests: exit math, verdict thresholds, quotes, Unknown, crowd math and thresholds, snapshot, plan switching, cooldowns, cache
 ```
 
 ## Build log (from 1 December, real commit dates)
@@ -165,7 +171,8 @@ All work happened on 13 Dec 2026 (WAT), in this repo's history:
 | 00:26–00:29 | b43e35b, 143c497 | Architecture refactor (pure engine, cached client, rate limit, tests), engine fix |
 | 00:53–00:55 | bd92967, c069d29 | Watchlist, alerts, About/Privacy/Terms/Method, PWA, Demo-plan fallback |
 | earlier today | (see git log) | Live Jupiter quotes, summary first, next step per door, Crowd check, token check, plain English, Unknown verdict, share card without address |
-| latest | this release | Free Demo plan primary with Analyst backup, long cache, credit estimates |
+| earlier | 718fe7f | Free Demo plan primary with Analyst backup, long cache, credit estimates |
+| latest | this release | Date schedule: Analyst primary until end of 22 Dec WAT, then free Demo plan, automatic |
 
 ## Credits
 Built by Demir ([demir-sama](https://github.com/demir-sama)). MIT licence. Not financial advice.
