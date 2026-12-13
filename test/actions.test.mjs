@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { actionGet, ACTION_HEADERS } from "../lib/action-meta.js";
+import { actionGet, ACTION_HEADERS, splitAmount } from "../lib/action-meta.js";
 
 import { summarizeTrend } from "../lib/trend.js";
 import { isSolName } from "../lib/sns.js";
@@ -22,6 +22,26 @@ test("Action GET: parameters match their {placeholders}", () => {
     const names = [...l.href.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
     assert.deepEqual((l.parameters || []).map((p) => p.name).sort(), names);
   }
+});
+
+test("Action GET: no button has two inputs (Blink clients that draw a form hide every other button)", () => {
+  for (const q of [new URLSearchParams(), new URLSearchParams("mint=JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"), new URLSearchParams("buy=DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263")]) {
+    const acts = actionGet(q).links.actions;
+    for (const l of acts) assert.ok((l.parameters || []).length <= 1, l.label);
+    for (const l of acts) for (const p of l.parameters || []) if (p.pattern) new RegExp(p.pattern);
+  }
+  assert.equal(actionGet(new URLSearchParams()).links.actions.length, 5);
+});
+
+test("One-box Blink input: 'BONK 1000', 'BONK $1,000', a bare name, an address with an amount", () => {
+  assert.deepEqual(splitAmount("BONK 1000"), { text: "BONK", amount: "1000" });
+  assert.deepEqual(splitAmount("  Jupiter  $1,000.50 "), { text: "Jupiter", amount: "1,000.50" });
+  assert.deepEqual(splitAmount("BONK"), { text: "BONK", amount: null });
+  assert.deepEqual(splitAmount("JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN 500"), { text: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", amount: "500" });
+  const mp = actionGet(new URLSearchParams()).links.actions[3].parameters[0].pattern;
+  assert.ok(new RegExp(mp).test("JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN 500"));
+  assert.ok(new RegExp(mp).test("JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"));
+  assert.ok(!new RegExp(mp).test("BONK"));
 });
 
 test("Action headers: CORS and version headers from the spec", () => {

@@ -91,7 +91,7 @@ test("search ranking: exact symbol first, then listed on CoinGecko, then trading
 test("Blink: 'Check before you buy' comes first, is read-only, and has a token-specific version", () => {
   const a = actionGet(new URLSearchParams());
   assert.equal(a.links.actions[0].label, "Check before you buy");
-  assert.match(a.links.actions[0].href, /\?buy=\{token\}&usd=\{usd\}$/);
+  assert.match(a.links.actions[0].href, /\?buy=\{buy\}$/);
   new RegExp(a.links.actions[0].parameters[0].pattern); // valid without the u flag, as Blink clients use it
   const b = actionGet(new URLSearchParams("buy=DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"));
   assert.equal(b.title, "Check before you buy");
