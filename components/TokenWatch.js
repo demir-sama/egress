@@ -106,7 +106,7 @@ export function TokenWatchlist() {
                 {d?.latest ? <span className={"chip chip-sm t-" + d.latest.verdict}>{LABEL[d.latest.verdict]}</span> : <span className="mini">{state === "loading" ? "Loading…" : "no check yet"}</span>}
               </a>
               <span className="watch-state">
-                <span className="mini">Last checked {d ? ago(d.lastChecked) : "…"}{d?.changes?.length ? " · " + d.changes.length + " verdict change" + (d.changes.length > 1 ? "s" : "") : ""}</span>
+                <span className="mini">{d?.latest ? "Verdict for a $1,000 sale · " : ""}Last checked {d ? ago(d.lastChecked) : "…"}{d?.changes?.length ? " · " + d.changes.length + " verdict change" + (d.changes.length > 1 ? "s" : "") : ""}</span>
                 {d?.trend && <span className={"mini tw-trend t-" + d.trend.direction}>{trendText(d.trend)}</span>}
               </span>
               <button className="link-x" aria-label={"Stop watching " + (d?.symbol || t.symbol || "token")} onClick={() => writeTokens(readTokens().filter((x) => x.mint !== t.mint))}>×</button>
