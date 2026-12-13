@@ -403,3 +403,16 @@ dl{margin:0;display:grid;gap:10px}dl div{display:flex;justify-content:space-betw
 .k-bar{width:10px;height:10px;background:var(--surface-2);border:1px solid var(--edge)}
 .k-line{width:14px;height:2px;background:var(--narrow);vertical-align:3px!important}
 .hist table.t{display:block;overflow-x:auto}
+/* M4: evidence */
+.evidence{margin:var(--s2) 0}
+.ev-list{list-style:none;padding:0;margin:var(--s1) 0;display:grid;gap:8px}
+.ev{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--surface);min-width:0}
+.ev-drives{border-color:var(--edge);box-shadow:inset 3px 0 0 var(--ink-2)}
+.ev-red{box-shadow:inset 3px 0 0 var(--jam)}.ev-amber{box-shadow:inset 3px 0 0 var(--narrow)}
+.ev-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.ev-chip{font-size:12px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);color:var(--ink-2)}
+.ev-chip-red{color:var(--jam);border-color:var(--jam)}.ev-chip-amber{color:var(--narrow);border-color:var(--narrow)}.ev-chip-pass{color:var(--open);border-color:var(--open)}.ev-chip-missing{border-style:dashed}
+.ev-val{margin:4px 0;overflow-wrap:anywhere}
+.ev-meta{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px;color:var(--ink-2)}
+.ev-note{margin:4px 0 0;font-size:13px;color:var(--ink-2)}
+.t-wrap{overflow-x:auto;max-width:100%}

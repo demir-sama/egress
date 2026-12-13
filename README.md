@@ -14,7 +14,7 @@ git clone https://github.com/demir-sama/egress && cd egress
 cp .env.example .env.local   # optional: add CG_DEMO_KEY (free CoinGecko Demo key). With no key the demo wallet runs on the recorded sample
 npm install
 npm run dev                  # open http://localhost:3000, type BONK and $500, press "Check the exit" (or open /check/demo?amount=2000)
-npm test                     # 125 unit tests, no network
+npm test                     # 135 unit tests, no network
 npm i --no-save playwright && npx playwright install chromium
 BASE_URL=http://localhost:3000 npm run test:e2e   # browser smoke test: check before you buy, share link, demo token, reveal, Why?, 390 px, Blink
 ```
@@ -92,6 +92,13 @@ Exit Gap = shown value (CoinGecko price × balance, every holding over $1) − e
 
 ### Sell simulator
 `GET /api/ladder?token=&custom=` prices $100, $500, $1k, $5k, $10k and a custom amount with read-only Jupiter sell quotes (two at a time, 60 s cache, no more quotes after a 429). Each size shows its execution shortfall and Jupiter price impact, or the estimated pool impact when no quote came back, with a recovery-vs-size chart. Pool-drop scenarios and an entry price are labelled hypothetical.
+
+### Evidence for every verdict
+Each card lists every signal with its value, threshold, source and result (Blocks / Warns / Context / Pass / Missing) and marks the row that decided the verdict (`lib/evidence.js`). Missing data shows **Missing** and never counts as a pass. Under $1,000 in pools jams the door but is never called malicious. Solscan links for the token, its pools and the crowd's wallets (CoinGecko doesn't return top-holder addresses, so holders are shown as shares only).
+
+- **Deep and widely traded** (listed or verified, ≥ $1M in pools, ≥ $1M traded in 24 h across its pools, 30+ days): top-10 holders under 90% and a "few traders" crowd are context, not warnings. This fixes JUP showing amber; 90%+ concentration, "almost no trading", mint authority below $5M and all red signals still count.
+- **Reference price uncertain** (amber, so never Open): CoinGecko's token price and its deepest pool's price differ by more than 25%, a real Jupiter buy pays more than 25% less per token than the reference, or a live sell quote pays under half while the pool model says under 10%.
+- **One engine:** `/api/check`, the Blink token check and "Check before you buy" all run `prebuyCheck` (`checkToken` delegates to it), so they can't disagree.
 
 ### Exit health history (daily snapshots)
 - **Watch a token, no account:** "Watch this token" on any token check or wallet card. Your list stays in the browser; `POST /api/watch {mint}` adds the mint to a shared daily list in Neon (`watched_tokens`, capped at 150; only the token address is stored) and records a first snapshot straight away.
@@ -232,7 +239,7 @@ flowchart LR
 
 ## Tests
 ```bash
-npm test   # 125 tests: exit health history (trends compare like with like, alerts, backfill, shards, cron schedule), the three measurements, sell simulator, recoverable rule, check before you buy (round trip, lights, reasons, search ranking, inputs, Blink), Action metadata and read-only buttons, OHLCV trend maths, .sol names, exit math, verdict thresholds, quotes, Unknown, crowd math and thresholds, reveal and labels, snapshot fallback, plan switching, cooldowns, cache
+npm test   # 135 tests: evidence rows (missing never passes, thin never malicious, one deciding row), deep-and-widely-traded rule, reference-price disputes, one token-check engine, exit health history (trends compare like with like, alerts, backfill, shards, cron schedule), the three measurements, sell simulator, recoverable rule, check before you buy (round trip, lights, reasons, search ranking, inputs, Blink), Action metadata and read-only buttons, OHLCV trend maths, .sol names, exit math, verdict thresholds, quotes, Unknown, crowd math and thresholds, reveal and labels, snapshot fallback, plan switching, cooldowns, cache
 ```
 
 ## Build log (from 1 December, real git history)

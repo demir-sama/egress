@@ -102,6 +102,30 @@ export function Measures({ h }) {
   );
 }
 
+const RESULT = { red: "Blocks", amber: "Warns", info: "Context", pass: "Pass", missing: "Missing" };
+
+/** Evidence table: every signal with its value, threshold, source and result. Missing data is never a pass. */
+export function Evidence({ h }) {
+  const rows = h.evidence || [];
+  if (!rows.length) return null;
+  return (
+    <section className="evidence" aria-label={"Evidence for " + h.symbol}>
+      <div className="mini-k">Evidence for this verdict</div>
+      <ul className="ev-list">
+        {rows.map((r) => (
+          <li key={r.id} className={"ev ev-" + r.result + (r.drives ? " ev-drives" : "")}>
+            <div className="ev-top"><b>{r.signal}</b><span className={"ev-chip ev-chip-" + r.result}>{RESULT[r.result]}</span>{r.drives && <span className="chip chip-sm chip-live">Decides the verdict</span>}</div>
+            <div className="ev-val num">{r.value}</div>
+            <div className="ev-meta"><span>Threshold: {r.threshold}</span><span>Source: {r.source}</span>{r.link && <a href={r.link.href} target="_blank" rel="noreferrer">{r.link.label} on Solscan</a>}</div>
+            {r.note && <p className="ev-note">{r.note}</p>}
+          </li>
+        ))}
+      </ul>
+      <p className="mini-note">"Missing" means the data didn't come back; it is never counted as safe. Thin liquidity makes a token hard to sell; it is not, on its own, a sign of fraud.</p>
+    </section>
+  );
+}
+
 const CROWD_NAME = { packed: "Many traders", party: "Few traders", empty: "Almost no trading" };
 
 /** Estimate vs live quote. */
@@ -194,16 +218,17 @@ export function HoldingCard({ h, d, i, defaultOpen, noLadder }) {
           <QuoteCompare h={h} />
           {h.tokenType !== "native" && <TokenWatchButton mint={h.address} symbol={h.symbol} />}
           {!noLadder && h.priceUsd > 0 && <Ladder token={h.tokenType === "native" ? "SOL" : h.address} custom={Math.min(1e7, h.value)} auto={false} what="your whole balance" />}
+          <Evidence h={h} />
           <Crowd h={h} />
           <Holders h={h} />
           <Trades h={h} />
           {h.flags.length > 0 && <ul className="flags">{h.flags.map((f, k) => <li key={k} className={"flag-" + f.level}>{f.text}{FLAG_PLAIN[f.code] && <span className="plain">{FLAG_PLAIN[f.code]}</span>}</li>)}</ul>}
           {h.pools.length > 0 && (
             <table className="pools"><caption className="mini-k">Where it trades</caption><thead><tr><th>Pool</th><th>Exchange</th><th>Money in pool</th></tr></thead>
-              <tbody>{h.pools.slice(0, 4).map((p) => <tr key={p.address}><td><a href={"https://www.geckoterminal.com/solana/pools/" + p.address} target="_blank" rel="noreferrer">{p.name}</a></td><td>{p.dex}</td><td>{usd(p.reserveUsd)}</td></tr>)}</tbody></table>
+              <tbody>{h.pools.slice(0, 4).map((p) => <tr key={p.address}><td><a href={"https://www.geckoterminal.com/solana/pools/" + p.address} target="_blank" rel="noreferrer">{p.name}</a> · <a className="mini" href={"https://solscan.io/account/" + p.address} target="_blank" rel="noreferrer" aria-label={"View pool " + p.name + " on Solscan"}>Solscan</a></td><td>{p.dex}</td><td>{usd(p.reserveUsd)}</td></tr>)}</tbody></table>
           )}
           {!h.locksChecked && <p className="mini-note">Safety checks (freeze, new supply, holders) run for the largest tokens only. This one was judged on pool size alone.</p>}
-          <p className="mint">Token address <code>{h.address}</code></p>
+          <p className="mint">Token address <code>{h.address}</code>{h.tokenType !== "native" && <> · <a href={"https://solscan.io/token/" + h.address} target="_blank" rel="noreferrer">View on Solscan</a></>}</p>
           <DataBadge />
         </div>
       )}
