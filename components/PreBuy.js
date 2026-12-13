@@ -1,6 +1,6 @@
 "use client";
 /** Check before you buy: the form (home and /check pages) and the answer. */
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { HoldingCard, Trend, DataBadge } from "./HoldingCard";
 import { Useful } from "./Results";
@@ -58,7 +58,10 @@ function CopyLink({ href }) {
 export function PreBuyResult({ r, share }) {
   const L = LIGHT[r.light] || LIGHT.grey;
   const rt = r.roundTrip;
-  const when = whenLabel(r.fetchedAt);
+  // Times are shown in the reader's own zone, so they render after mount (the server runs in UTC; this avoids a hydration mismatch).
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const when = mounted ? whenLabel(r.fetchedAt) : "";
   const basis = r.source === "snapshot" ? "Sample" : rt?.basis === "quote" ? "Live quotes" : "Estimate";
   return (
     <section className={"pb-result light-" + r.light} aria-labelledby="pb-h" id="results">
