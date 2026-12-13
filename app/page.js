@@ -8,6 +8,29 @@ import { SiteHeader, SiteFooter } from "../components/SiteChrome";
 import { Watchlist } from "../components/Watchlist";
 import { readSnap, writeSnap, addMany, readWatch } from "../components/watch-store";
 import { snapshotOf, diffSnapshots, parseWatchParam } from "../lib/watch";
+import { connectWallet, isMobileUA, deepLinks, INSTALL_LINKS } from "../lib/wallet-connect";
+
+/** What happened when Connect wallet was pressed. Read-only: Egress only asks for the public address. */
+function ConnectNote({ cn }) {
+  if (!cn) return null;
+  if (cn.kind === "mobile") {
+    return (
+      <div className="connect-note" role="alert">
+        <p>No wallet found in this browser. Open Egress inside your wallet app to connect, or paste an address instead.</p>
+        <p className="cn-links">{deepLinks(cn.url, cn.origin).map((l) => <a key={l.name} className="btn outline sm" href={l.href}>Open in {l.name}</a>)}</p>
+      </div>
+    );
+  }
+  if (cn.kind === "install") {
+    return (
+      <div className="connect-note" role="alert">
+        <p>No Solana wallet found in this browser. Install {INSTALL_LINKS.map((l, i) => <span key={l.name}>{i > 0 ? (i === INSTALL_LINKS.length - 1 ? " or " : ", ") : ""}<a href={l.href} target="_blank" rel="noreferrer">{l.name}</a></span>)}, or paste an address instead.</p>
+        <p className="fine">Connect only reads your public address. It never asks you to sign anything.</p>
+      </div>
+    );
+  }
+  return <div className="connect-note" role="alert"><p>{cn.text}</p></div>;
+}
 
 /** Token check before buying: paste a mint and an amount. */
 function TokenCheck() {
@@ -65,6 +88,7 @@ export default function Home() {
   const [address, setAddress] = useState("");
   const [state, setState] = useState({ status: "idle" });
   const [wallet, setWallet] = useState(null);
+  const [cn, setCn] = useState(null);
   const [openSym, setOpenSym] = useState(null);
   const [diff, setDiff] = useState(null);
   const [incoming, setIncoming] = useState([]);
@@ -118,14 +142,13 @@ export default function Home() {
   }, [show]);
 
   async function connect() {
-    const p = window.phantom?.solana || window.solflare || window.backpack || window.solana;
-    if (!p) return setState({ status: "error", error: "No Solana wallet found in this browser. Install Phantom, Solflare or Backpack, or paste an address instead." });
-    try {
-      const res = await p.connect();
-      const pk = (res?.publicKey || p.publicKey)?.toString();
-      if (!pk) throw new Error("no key");
-      setWallet(pk); setAddress(pk); run("address=" + pk, "your wallet");
-    } catch { setState({ status: "error", error: "Wallet connection was cancelled." }); }
+    setCn(null);
+    const r = await connectWallet(window);
+    if (r.ok) { setWallet(r.address); setAddress(r.address); run("address=" + r.address, "your wallet"); return; }
+    if (r.kind === "none") {
+      if (isMobileUA(navigator.userAgent)) setCn({ kind: "mobile", url: window.location.href.split("#")[0], origin: window.location.origin });
+      else setCn({ kind: "install" });
+    } else setCn({ kind: r.kind, text: r.text });
   }
 
   useEffect(() => {
@@ -162,6 +185,7 @@ export default function Home() {
               <button type="submit" className="btn outline" disabled={!address.trim() || busy}>{busy && state.label !== "the demo wallet" ? "Checking…" : "Check my wallet"}</button>
               <button type="button" className="btn ghost" onClick={connect} disabled={busy}>{wallet ? "Connected " + short(wallet) : "Connect wallet"}</button>
             </form>
+            <ConnectNote cn={cn} />
             <TokenCheck />
           </div>
         </div>
