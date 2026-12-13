@@ -3,7 +3,7 @@
 **What it is.** The price your wallet shows isn't what you can sell for. Type a Solana token and how much you'd spend, and Egress answers in one sentence: *put in $1,000, and if you sold today you'd get back about $X.* Then a green, amber or red light, the biggest buy that's still easy to sell (from live sell quotes), and plain reasons. It runs on CoinGecko price and pool data, live read-only Jupiter quotes, and a direct Solana read of each token's mint account.
 
 - **Live app:** https://egress-exit.vercel.app
-- **Demo video (2:28):** https://youtu.be/WOcXNv92Wbc
+- **Demo video (2:13):** https://youtu.be/BvDmHCDO4XM
 - **Blink (Solana Action):** https://egress-exit.vercel.app/api/actions/exit-check
 
 **Try it in 60 seconds**
@@ -40,7 +40,7 @@ Type a Solana token (name, symbol or address) and how much you'd spend. Egress a
 
 **Live app: https://egress-exit.vercel.app** · demo token: https://egress-exit.vercel.app/check/demo?amount=2000 · demo wallet: https://egress-exit.vercel.app/?demo=1
 
-**Demo video (2:28): https://youtu.be/WOcXNv92Wbc**
+**Demo video (2:13): https://youtu.be/BvDmHCDO4XM**
 
 **Blink (Solana Action): https://egress-exit.vercel.app/api/actions/exit-check** (site URL mapped in [/actions.json](https://egress-exit.vercel.app/actions.json): https://egress-exit.vercel.app/check)
 
