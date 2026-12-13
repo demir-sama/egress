@@ -15,7 +15,7 @@ export default function Terms() {
       <h2>5. No warranty, limited liability</h2>
       <p>Egress is provided "as is", without warranties of any kind. To the extent the law allows, the authors are not liable for losses arising from use of the site or reliance on its output.</p>
       <h2>6. Open source</h2>
-      <p>The code is MIT-licensed. Market data belongs to its providers and is shown with attribution: data provided by Coingecko, on-chain data provided by GeckoTerminal.</p>
+      <p>The code is MIT-licensed. Market data belongs to its providers and is shown with attribution: data provided by CoinGecko, on-chain data provided by GeckoTerminal.</p>
     </ProsePage>
   );
 }

@@ -15,8 +15,8 @@ export default function About() {
       <h2>What it is not</h2>
       <p>Egress is read-only. It never asks you to sign anything, never holds funds, and is not financial advice. The numbers are estimates from public market data. See the <a href="/methodology">method</a>.</p>
       <h2>Who made it</h2>
-      <p>Egress is built by Demir. It started as an entry to Long Tail, the Coingecko API and Superteam hackathon on Solana, and is open source under the MIT licence on <a href="https://github.com/demir-sama/egress">GitHub</a>.</p>
-      <p className="mini-note">Data provided by Coingecko. On-chain data provided by GeckoTerminal.</p>
+      <p>Egress is built by Demir. It started as an entry to Long Tail, the CoinGecko API and Superteam hackathon on Solana, and is open source under the MIT licence on <a href="https://github.com/demir-sama/egress">GitHub</a>.</p>
+      <p className="mini-note">Data provided by CoinGecko. On-chain data provided by GeckoTerminal. Data by CoinGecko API.</p>
     </ProsePage>
   );
 }

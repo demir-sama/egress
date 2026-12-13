@@ -18,7 +18,7 @@ export function SiteFooter() {
         <nav aria-label="Product"><b>Product</b><Link href="/">Check a wallet</Link><Link href="/?demo=1">Demo wallet</Link><Link href="/methodology">Method and FAQ</Link></nav>
         <nav aria-label="Company"><b>About</b><Link href="/about">About</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><a href="https://github.com/demir-sama/egress" target="_blank" rel="noreferrer">Source (MIT)</a></nav>
       </div>
-      <div className="foot-base"><span>Built by Demir</span><span>Data provided by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">Coingecko</a> · On-chain data provided by <a href="https://www.geckoterminal.com" target="_blank" rel="noreferrer">GeckoTerminal</a></span></div>
+      <div className="foot-base"><span>Built by Demir</span><span>Data provided by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">CoinGecko</a> · On-chain data provided by <a href="https://www.geckoterminal.com" target="_blank" rel="noreferrer">GeckoTerminal</a> · Data by CoinGecko API</span></div>
     </footer>
   );
 }

@@ -89,7 +89,7 @@ export function Results({ d, openSym, isDemo, onDemo, diff }) {
       )}
       {d.uncheckedLocks > 0 && <p className="mini-note">Locks were checked for the {d.lockLimit || 12} largest tokens. {d.uncheckedLocks} smaller holding{d.uncheckedLocks > 1 ? "s were" : " was"} judged on liquidity only.</p>}
       <footer className="attrib">
-        <span>Data provided by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">Coingecko</a></span>
+        <span>Data provided by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">CoinGecko</a></span>
         <span>On-chain data provided by <a href="https://www.geckoterminal.com" target="_blank" rel="noreferrer">GeckoTerminal</a></span>
         <span>Data by CoinGecko API</span><span>Sell quotes by <a href="https://jup.ag" target="_blank" rel="noreferrer">Jupiter</a> (read-only)</span>
         <span className="note">Estimates use total pool liquidity (constant-product approximation); live quotes are Jupiter's best route to USDC at the moment of the check. Not financial advice.</span>

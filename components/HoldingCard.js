@@ -76,7 +76,7 @@ function QuoteCompare({ h }) {
       <div className="mini-k">Estimate vs live quote</div>
       <div className="cmp-grid">
         <div><span className="k">Estimate (pool math)</span><b className="num">{h.reserveKnown || h.tokenType === "native" ? usd(h.est.model.receive) : "Unknown"}</b><span className="sub">{h.reserveKnown || h.tokenType === "native" ? pct(h.est.model.slip) + " price impact" : "no liquidity data"}</span></div>
-        <div><span className="k">Live quote (Jupiter → USDC)</span>{quoted ? <><b className="num">{usd(q.outUsd)}</b><span className="sub">{q.self ? "already USDC" : pct(h.est.slip) + " below Coingecko value"}{q.route && !q.self ? " · via " + q.route : ""}</span></> : <><b>Estimate only</b><span className="sub">{q && !q.ok ? (q.reason === "no_route" ? "Jupiter found no route to USDC" : q.reason === "rate_limited" ? "quote service busy, try again shortly" : "quote unavailable right now") : "quotes run for the 10 largest holdings"}</span></>}</div>
+        <div><span className="k">Live quote (Jupiter → USDC)</span>{quoted ? <><b className="num">{usd(q.outUsd)}</b><span className="sub">{q.self ? "already USDC" : pct(h.est.slip) + " below CoinGecko value"}{q.route && !q.self ? " · via " + q.route : ""}</span></> : <><b>Estimate only</b><span className="sub">{q && !q.ok ? (q.reason === "no_route" ? "Jupiter found no route to USDC" : q.reason === "rate_limited" ? "quote service busy, try again shortly" : "quote unavailable right now") : "quotes run for the 10 largest holdings"}</span></>}</div>
       </div>
     </div>
   );

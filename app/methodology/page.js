@@ -16,7 +16,7 @@ const FAQ = [
   ],
   [
     "Why does real USDC have a freeze flag but still walk out?",
-    "Regulated stablecoins keep a freeze authority by design. For established assets (at least $5M liquidity and verified or listed on Coingecko) Egress shows it as information, not a blocker."
+    "Regulated stablecoins keep a freeze authority by design. For established assets (at least $5M liquidity and verified or listed on CoinGecko) Egress shows it as information, not a blocker."
   ],
   [
     "What is an impostor ticker?",
@@ -43,7 +43,7 @@ export default function Methodology() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
       <h2>Data sources</h2>
       <ul>
-        <li><b>Holdings:</b> Coingecko's onchain wallet balances for Solana (USD value and each token's total liquidity).</li>
+        <li><b>Holdings:</b> CoinGecko's onchain wallet balances for Solana (USD value and each token's total liquidity).</li>
         <li><b>Locks:</b> GeckoTerminal token info (freeze and mint authority, honeypot flag, holder distribution, verification) for the largest tokens in the wallet.</li>
         <li><b>Pools:</b> top pools per token, with DEX, liquidity and age.</li>
         <li><b>Recent sells:</b> up to 300 recent trades when you open a door.</li>
@@ -55,11 +55,11 @@ export default function Methodology() {
           <tr><td className="t-walk">Open · walk out</td><td>Under 2% impact for the whole position (live Jupiter quote for the 10 largest holdings, else the estimate), no red or amber flags</td></tr>
           <tr><td className="t-squeeze">Narrow · squeeze through</td><td>Crowd check Empty Room or Private Party on a token that isn't deep and listed; or 2 to 10% impact, or any warning (mint authority, top-10 holders at or above 50%, oldest pool under 7 days, freeze authority on a listed token)</td></tr>
           <tr><td className="t-stuck">Jammed · stuck</td><td>Over 10% impact, under $1,000 liquidity, impostor ticker, honeypot, freeze authority on an unlisted token, or Jupiter finds no route to USDC</td></tr>
-          <tr><td>Unknown</td><td>No liquidity figure from Coingecko and no live quote. Missing data is never shown as Walk out</td></tr>
+          <tr><td>Unknown</td><td>No liquidity figure from CoinGecko and no live quote. Missing data is never shown as Walk out</td></tr>
         </tbody>
       </table>
       <h2 id="limited-mode">Free plan mode</h2>
-      <p>From 23 Dec 2026 Egress runs on Coingecko's free Demo plan (about 10,000 calls a month, 100 a minute); until then it uses the Analyst plan, which checks 12 tokens. In free plan mode: Holdings are read from a public Solana RPC node and priced through Coingecko's onchain price endpoint. Freeze, mint, holder and Crowd checks cover the 8 largest tokens plus SOL, and wallets with very many token accounts are priced partially (common tokens first). Results are cached for several minutes to save calls. If the free plan is rate limited or out of calls, Egress switches to the Analyst plan (12 tokens checked, until that key ends on 31 Dec 2026). Anything it could not check says Unknown or Estimate only; it is never shown as Walk out.</p>
+      <p>From 23 Dec 2026 Egress runs on CoinGecko's free Demo plan (about 10,000 calls a month, 100 a minute); until then it uses the Analyst plan, which checks 12 tokens. In free plan mode: Holdings are read from a public Solana RPC node and priced through CoinGecko's onchain price endpoint. Freeze, mint, holder and Crowd checks cover the 8 largest tokens plus SOL, and wallets with very many token accounts are priced partially (common tokens first). Results are cached for several minutes to save calls. If the free plan is rate limited or out of calls, Egress switches to the Analyst plan (12 tokens checked, until that key ends on 31 Dec 2026). Anything it could not check says Unknown or Estimate only; it is never shown as Walk out.</p>
       <h2>FAQ</h2>
       <dl className="faq">{FAQ.map(([q, a]) => (<div key={q}><dt>{q}</dt><dd>{a}</dd></div>))}</dl>
     </ProsePage>

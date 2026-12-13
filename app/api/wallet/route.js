@@ -29,7 +29,7 @@ export async function GET(req) {
     const plan = result.source === "snapshot" ? "snapshot" : planSince(before);
     const after = cgStats();
     log("info", "wallet.ok", { rid, wallet: shortAddr(address), demo, source: result.source, tier: result.tier, plan, cgDemoCalls: after.demo - before.demo, cgAnalystCalls: after.pro - before.pro, cgCacheHits: after.cacheHits - before.cacheHits, holdings: result.holdings.length, ms: Date.now() - t0 });
-    // Public onchain data: let the CDN share it so repeat visits cost no Coingecko credits (Demo plan is about 10,000 a month).
+    // Public onchain data: let the CDN share it so repeat visits cost no CoinGecko credits (Demo plan is about 10,000 a month).
     const cc = result.source === "live" ? (demo ? "public, s-maxage=1800, stale-while-revalidate=86400" : "public, s-maxage=300, stale-while-revalidate=600") : "private, max-age=30";
     return NextResponse.json(result, { headers: { "cache-control": cc, "x-egress-data-plan": plan } });
   } catch (e) {
@@ -40,7 +40,7 @@ export async function GET(req) {
       : status === 429
         ? "Our data provider is rate limiting us right now. Try again in a minute, or open the demo wallet."
         : status === 400 || status === 404
-          ? "Coingecko couldn't find that wallet on Solana. Check the address and try again."
+          ? "CoinGecko couldn't find that wallet on Solana. Check the address and try again."
           : "We couldn't load that wallet just now. Try again, or open the demo wallet.";
     return NextResponse.json({ error }, { status: status === 429 ? 503 : 502 });
   }

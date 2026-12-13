@@ -27,7 +27,7 @@ export async function GET(req) {
   } catch (e) {
     const status = e?.status;
     log("warn", "check.failed", { mint: shortAddr(address), status: status ?? null, ms: Date.now() - t0 });
-    const error = status === 404 ? "Coingecko has no Solana token at that address." : status === 429 ? "Our data provider is rate limiting us. Try again in a minute." : e?.message === "missing_key" ? "Live checks are paused right now." : "We couldn't check that token just now. Try again.";
+    const error = status === 404 ? "CoinGecko has no Solana token at that address." : status === 429 ? "Our data provider is rate limiting us. Try again in a minute." : e?.message === "missing_key" ? "Live checks are paused right now." : "We couldn't check that token just now. Try again.";
     return NextResponse.json({ error }, { status: status === 404 ? 404 : status === 429 ? 503 : 502 });
   }
 }

@@ -10,7 +10,7 @@ export const metadata = {
   title: { default: "Egress: can you leave? Exit checks for Solana wallets", template: "%s · Egress" },
   description: DESC,
   applicationName: "Egress",
-  keywords: ["Solana", "wallet checker", "token liquidity", "price impact", "rug check", "freeze authority", "Coingecko", "GeckoTerminal"],
+  keywords: ["Solana", "wallet checker", "token liquidity", "price impact", "rug check", "freeze authority", "CoinGecko", "GeckoTerminal"],
   authors: [{ name: "Demir", url: "https://github.com/demir-sama" }],
   creator: "Demir",
   alternates: { canonical: "/" },

@@ -46,7 +46,7 @@ function TokenCheck() {
           <p className="tc-title">If you bought {usd(st.data.usd)} of {st.data.holding.symbol}:</p>
           <HoldingCard h={st.data.holding} i={0} defaultOpen />
         </div>
-      ) : <p className="status err" role="alert">Coingecko has no price for this token, so its exit is Unknown.</p>)}
+      ) : <p className="status err" role="alert">CoinGecko has no price for this token, so its exit is Unknown.</p>)}
     </section>
   );
 }
@@ -164,7 +164,7 @@ export default function Home() {
       <section className="how" id="how">
         <h2>Method <a className="more" href="/methodology">Full method and FAQ →</a></h2>
         <div className="how-grid">
-          <div><span className="step">01</span><b>Holdings</b><p>Coingecko's onchain wallet balances for Solana give each token's USD value and its total liquidity across pools.</p></div>
+          <div><span className="step">01</span><b>Holdings</b><p>CoinGecko's onchain wallet balances for Solana give each token's USD value and its total liquidity across pools.</p></div>
           <div><span className="step">02</span><b>Exit cost</b><p>A live Jupiter quote to USDC for the 10 largest holdings; otherwise V ÷ (half-liquidity + V) as an estimate. Under 2% is open, over 10% is jammed.</p></div>
           <div><span className="step">03</span><b>Locks</b><p>GeckoTerminal token data adds freeze and mint authority, honeypot flags, holder concentration, pool age and impostor tickers.</p></div>
           <div><span className="step">04</span><b>Evidence</b><p>Crowd check counts the wallets behind the main pool's last 300 trades. Open any door for the dance floor, holders, recent sells and pools.</p></div>
