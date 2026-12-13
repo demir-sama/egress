@@ -6,6 +6,7 @@ import { LABELS, sellBasisLabel } from "../lib/labels.js";
 import { plainReason, nextStep } from "../lib/plain.js";
 import { Counted } from "./ExitGap";
 import { Ladder } from "./Ladder";
+import { tokenNextStep, tokenSafeSellWhy } from "../lib/token-safe-sell.js";
 import { TokenWatchButton } from "./TokenWatch";
 
 export function Door({ verdict, open, delay = 0 }) {
@@ -192,7 +193,7 @@ export function DataBadge() {
   return <p className="data-badge">Data by CoinGecko API</p>;
 }
 
-export function HoldingCard({ h, d, i, defaultOpen, noLadder }) {
+export function HoldingCard({ h, d, i, defaultOpen, noLadder, safeSell: tokenSafe = null }) {
   const [openPanel, setOpenPanel] = useState(Boolean(defaultOpen));
   const panel = "why-" + (h.address || "x").slice(0, 8) + "-" + i;
   return (
@@ -204,7 +205,7 @@ export function HoldingCard({ h, d, i, defaultOpen, noLadder }) {
           {h.name && h.name.toLowerCase() !== h.symbol.toLowerCase() && <div className="tok-name">{h.name}</div>}
           <div className="tags"><span className={"verdict tag-" + h.verdict}>{LABEL[h.verdict]}</span></div>
           <p className="reason">{plainReason(h)}</p>
-          <p className="next"><b>Next step:</b> {nextStep(h)}</p>
+          <p className="next"><b>Next step:</b> {tokenSafe ? tokenNextStep(h, tokenSafe) : nextStep(h)}</p>
           <Counted h={h} d={d} />
           <button type="button" className="why" onClick={() => setOpenPanel(!openPanel)} aria-expanded={openPanel} aria-controls={panel}>Why?<span aria-hidden="true" className="chev" /></button>
         </div>
@@ -215,7 +216,7 @@ export function HoldingCard({ h, d, i, defaultOpen, noLadder }) {
           <dl className="stats">
             <div><dt>If you sold it all now</dt><dd>{h.verdict === "unknown" ? "Unknown" : <>about <b>{usd(h.est.receive)}</b><span className="dd-sub">{h.est.basis === "quote" ? "live quote" : "estimate"}</span></>}</dd></div>
             <Measures h={h} />
-            {h.safeSell && h.safeSell.basis === "quote" ? <div><dt>Most you can sell at once with under a 2% loss</dt><dd>{h.safeSell.usd == null ? <b>Under {usd(h.safeSell.below)}</b> : <b>{h.safeSell.atLeast ? "At least " : "Up to "}{usd(h.safeSell.usd)}</b>} <span className="chip chip-sm">{sellBasisLabel("quote")}</span><span className="dd-sub">Live Jupiter sell quotes at $100 to $10,000. Pool-size estimate: {h.est.sellableAt2 >= h.value ? "all of it" : "about " + usd(h.est.sellableAt2)} <span className="chip chip-sm">{sellBasisLabel("estimate")}</span></span></dd></div> : <div><dt>Most you can sell at once with under 2% estimated pool impact</dt><dd>{h.verdict === "unknown" ? "Unknown" : <>{h.est.sellableAt2 >= h.value ? "All of it" : <b>{usd(h.est.sellableAt2)}</b>} <span className="chip chip-sm">{sellBasisLabel(h.sellableBasis)}</span></>}</dd></div>}
+            {tokenSafe ? (() => { const w = tokenSafeSellWhy(tokenSafe); return <div><dt>{w.heading}</dt><dd>{w.amount === "Unknown" ? "Unknown" : <><b>{w.amount}</b> <span className="chip chip-sm">{w.label}</span></>}{w.evidence && <span className="dd-sub">{w.evidence} <span className="chip chip-sm">{LABELS.estimateFromPool}</span></span>}</dd></div>; })() : h.safeSell && h.safeSell.basis === "quote" ? <div><dt>Most you can sell at once with under a 2% loss</dt><dd>{h.safeSell.usd == null ? <b>Under {usd(h.safeSell.below)}</b> : <b>{h.safeSell.atLeast ? "At least " : "Up to "}{usd(h.safeSell.usd)}</b>} <span className="chip chip-sm">{sellBasisLabel("quote")}</span><span className="dd-sub">Live Jupiter sell quotes at $100 to $10,000. Pool-size estimate: {h.est.sellableAt2 >= h.value ? "all of it" : "about " + usd(h.est.sellableAt2)} <span className="chip chip-sm">{sellBasisLabel("estimate")}</span></span></dd></div> : <div><dt>Most you can sell at once with under 2% estimated pool impact</dt><dd>{h.verdict === "unknown" ? "Unknown" : <>{h.est.sellableAt2 >= h.value ? "All of it" : <b>{usd(h.est.sellableAt2)}</b>} <span className="chip chip-sm">{sellBasisLabel(h.sellableBasis)}</span></>}</dd></div>}
             <div><dt>{LABELS.tokenLiquidity}</dt><dd>{h.reserveKnown || h.tokenType === "native" ? usd(h.reserve) : "Unknown"}<span className="dd-sub">{LABELS.tokenLiquidityNote}</span></dd></div>
             {h.ageDays != null && <div><dt>Trading since</dt><dd>{h.ageDays < 1 ? "less than a day" : Math.round(h.ageDays) + " days ago"}</dd></div>}
           </dl>

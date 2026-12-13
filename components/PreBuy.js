@@ -8,7 +8,7 @@ import { Ladder } from "./Ladder";
 import { TokenWatchButton } from "./TokenWatch";
 import { usd, pct, whenLabel, agoLabel } from "./format";
 import { LABELS, sellBasisLabel, priceQuoteLabel, safetyLabel } from "../lib/labels.js";
-import { safeBuyText } from "../lib/prebuy.js";
+import { tokenSafeSell, tokenSafeSellSummary } from "../lib/token-safe-sell.js";
 
 const LIGHT = {
   green: { label: "Green · easy way out", door: "walk" },
@@ -89,7 +89,7 @@ export function PreBuyResult({ r, share }) {
         <dl className="stats pb-stats">
           <div><dt>You put in</dt><dd><b>{usd(rt.put)}</b></dd></div>
           <div><dt>You'd get back today</dt><dd><b>about {usd(Math.round(rt.getBack * 100) / 100)}</b><span className="dd-sub">{pct(Math.max(0, rt.lostPct))} gone · {rt.basis === "quote" ? "execution shortfall vs CoinGecko's price: buying " + pct(rt.buyCost) + ", selling " + pct(rt.sellCost) : "estimated pool impact: buying " + pct(rt.buyCost) + ", selling " + pct(rt.sellCost)}</span></dd></div>
-          <div><dt>Biggest buy that's still easy to sell</dt><dd>{(() => { const t = safeBuyText(r); return <>{t.basis == null ? t.value : <><b>{t.value}</b> <span className="chip chip-sm">{sellBasisLabel(t.basis)}</span></>}{t.sub && <span className="dd-sub">{t.sub}</span>}{t.estimate && <span className="dd-sub">{t.estimate} <span className="chip chip-sm">{LABELS.estimateFromPool}</span> The live quotes are used because they measure the real exit.</span>}</>; })()}</dd></div>
+          <div><dt>Biggest buy that's still easy to sell</dt><dd>{(() => { const t = tokenSafeSellSummary(r); return <>{t.basis == null ? t.value : <><b>{t.value}</b> <span className="chip chip-sm">{t.label}</span></>}{t.sub && <span className="dd-sub">{t.sub}</span>}{t.estimate && <span className="dd-sub">{t.estimate} <span className="chip chip-sm">{LABELS.estimateFromPool}</span> The live quotes are used because they measure the real exit.</span>}</>; })()}</dd></div>
         </dl>
       )}
       {r.mint && <TokenWatchButton mint={r.mint} symbol={r.symbol} />}
@@ -114,7 +114,7 @@ export function PreBuyResult({ r, share }) {
           <summary>See the proof: pools, holders, buyers</summary>
           <p className="mini-note">The same exit check Egress runs on wallets, for the tokens your {usd(r.usd)} would buy.</p>
           <p className="mini-note pb-scope-note"><b>Light vs door.</b> The light above covers the whole round trip: the cost of buying plus the cost of selling. The door on this card covers selling only (what you'd hold, sold today). So a cheap sale can still sit under an amber light when buying costs more.</p>
-          <HoldingCard h={r.holding} i={0} defaultOpen noLadder />
+          <HoldingCard h={r.holding} i={0} defaultOpen noLadder safeSell={tokenSafeSell(r)} />
         </details>
       )}
       <p className="mint">Token address <code>{r.mint}</code></p>
