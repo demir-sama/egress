@@ -2,6 +2,8 @@
 
 **Live app: https://egress-exit.vercel.app** (demo wallet: https://egress-exit.vercel.app/?demo=1)
 
+**Demo video (2:28): https://youtu.be/WOcXNv92Wbc**
+
 Egress is a sell check for Solana wallets. Press **See a trapped token** to open a real public wallet, or paste your own address. Every token becomes a door, and the page opens on one number: the holding with the biggest real gap, as *"Looks like $X. You'd get about $Y."*
 
 - **Open · easy to sell**: you could sell the whole position for under 2% price impact (live Jupiter quote when available, else an estimate), and nothing locks the door.
@@ -182,19 +184,4 @@ Taken from `git log` on `main`; times are commit times in WAT. Every commit in t
 | 00:20 | 54e13c9 | Group share actions; open= accepts a mint prefix; hide share on empty wallets |
 | 00:26 | b43e35b | Architecture refactor (pure engine, cached client, rate limit, tests), premium UI pass, README screenshots and rationale |
 | 00:29 | 143c497 | Engine: freeze authority on listed-but-shallow tokens is a warning, not a jam (EURC, JLP); test added |
-| 00:53 | bd92967 | Real product: watchlist + changes since last check, alerts, About/Privacy/Terms/Method pages, PWA, SEO, security headers, structured logs, health check, Demo-plan fallback |
-| 00:55 | c069d29 | README: product features, Demo-plan longevity, not-included list; FAQ and Watch button styles |
-| 01:10 | 5484986 | Live Jupiter quotes, summary first, next step per door, Crowd check (pool trades), token check before buying, plain English, Unknown verdict, share card without wallet address; 32 tests |
-| 01:18 | 0cb91a5 | README: Jupiter quotes, Crowd check thresholds, summary math, build log; new screenshots |
-| 01:20 | 725157f | Method page: Open/Narrow/Jammed wording, Unknown, live quote and crowd rules |
-| 01:52 | 718fe7f | Run on free CoinGecko Demo plan with Analyst backup, long caching, credit estimates |
-| 01:59 | bea79e0 | Schedule: Analyst plan primary until end of 22 Dec WAT, then free Demo plan |
-| 02:06 | 120dd50 | Final submission polish: CoinGecko spelling and attribution, README accuracy, build log from git history, demo script |
-| 02:08 | 6cf4d8d | README: remove duplicated sections introduced by the previous edit |
-| 02:21 | bcf1980 | Add real PNG screenshots of the live app |
-| 02:22 | 8b6a470 | README: use real PNG screenshots |
-
-## Credits
-Built by Demir ([demir-sama](https://github.com/demir-sama)). MIT licence. Not financial advice.
-
-Data by CoinGecko API. Data provided by CoinGecko. On-chain data provided by GeckoTerminal. Sell quotes by Jupiter.
+| 00:53 | bd92967 | Real product: watchlist + changes since last check, alerts, About/Privacy/Terms/Method pages, PWA, SEO, se[+1379 bytes at .content[1].resource.text]
