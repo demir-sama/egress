@@ -81,9 +81,10 @@ test("without a backup, a Demo 429 surfaces as an error (callers show a friendly
   mock(() => ({ status: 429, body: { status: { error_message: "slow down" } } }));
   await assert.rejects(cg.cgGet("/e/info"), (e) => e.status === 429);
 });
-test("no keys: missing_key, tier none", async () => {
+test("no keys: missing_key, tier none (keyless public calls switched off)", async () => {
   assert.equal(cg.currentTier(), "none");
-  await assert.rejects(cg.cgGet("/x"), /missing_key/);
+  process.env.COINGECKO_KEYLESS = "0";
+  try { await assert.rejects(cg.cgGet("/x"), /missing_key/); } finally { delete process.env.COINGECKO_KEYLESS; }
 });
 test("cache: Demo plan keeps info/pools 30 min, trades 10 min, prices 5 min; Analyst-primary 60 s", async () => {
   process.env.CG_DEMO_KEY = "d"; process.env.COINGECKO_PLAN = "demo";

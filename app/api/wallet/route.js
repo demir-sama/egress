@@ -48,7 +48,7 @@ export async function GET(req) {
     const status = e?.status;
     log("error", "wallet.failed", { rid, wallet: shortAddr(address), status: status ?? null, reason: String(e?.message || e).slice(0, 80), ms: Date.now() - t0 });
     const error = e?.message === "missing_key"
-      ? "Live checks are paused right now. The demo wallet still works."
+      ? "Live wallet checks need a CoinGecko API key (a free Demo key works: coingecko.com/en/api). The demo wallet still works."
       : status === 429
         ? "Our data provider is rate limiting us right now. Try again in a minute, or open the demo wallet."
         : status === 400 || status === 404

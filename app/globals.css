@@ -430,3 +430,15 @@ dl{margin:0;display:grid;gap:10px}dl div{display:flex;justify-content:space-betw
 .gap-k{letter-spacing:.02em}
 .gap-big{text-wrap:balance}
 @media (max-width:560px){.gap-side>div{flex-direction:column;align-items:flex-start;gap:2px}.gap-side dd{text-align:left}}
+
+/* One-click examples under the token form */
+.ex-chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 4px}
+.ex-chips-k{font-size:13px;color:var(--ink-2)}
+.ex-chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:1px solid var(--edge);border-radius:999px;font-size:14px;font-weight:600;color:var(--ink);text-decoration:none;background:var(--surface)}
+.ex-chip:hover{border-color:var(--ink-2)}
+.ex-chip:focus-visible{outline:2px solid var(--open);outline-offset:2px}
+.ex-chip .dot{width:8px;height:8px;border-radius:50%;background:currentColor}
+.ex-chip-l{font-weight:500;color:var(--ink-2);font-size:13px}
+.ex-chip.ex-walk .dot{color:var(--open)}.ex-chip.ex-squeeze .dot{color:var(--narrow)}.ex-chip.ex-stuck .dot{color:var(--jam)}
+.ex-chip .dot{background:currentColor}
+.ex-chip.ex-walk .dot{background:var(--open)}.ex-chip.ex-squeeze .dot{background:var(--narrow)}.ex-chip.ex-stuck .dot{background:var(--jam)}

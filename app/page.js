@@ -5,6 +5,13 @@ import { Door, HoldingCard } from "../components/HoldingCard";
 import { Results, Skeleton } from "../components/Results";
 import Link from "next/link";
 import { PreBuyForm } from "../components/PreBuy";
+
+/** One-click examples that show all three lights (checked live on 13 Dec 2026; lights follow live data and can change). */
+const EXAMPLES = [
+  { sym: "JUP", q: "JUP", light: "Green", door: "walk" },
+  { sym: "CBUCKS", q: "demo", light: "Amber", door: "squeeze" },
+  { sym: "Stimmy", q: "HgKjC2bdRuLKmNBiwZXYFJLyUoZAqb8reUXFLEjdbonk", light: "Red", door: "stuck" },
+];
 import { short, usd, PLAIN } from "../components/format";
 import { SiteHeader, SiteFooter } from "../components/SiteChrome";
 import { Watchlist } from "../components/Watchlist";
@@ -139,6 +146,14 @@ export default function Home() {
           <p className="lede">Type a token and how much you'd spend. Egress shows what you'd get back if you sold it again today, using real trading-pool data.</p>
           <div className="pb-home" id="before-you-buy">
             <PreBuyForm />
+            <nav className="ex-chips" aria-label="One-click examples, $1,000 each">
+              <span className="ex-chips-k" aria-hidden="true">Try:</span>
+              {EXAMPLES.map((x) => (
+                <Link key={x.sym} className={"ex-chip ex-" + x.door} href={"/check/" + x.q + "?amount=1000"} aria-label={"Check " + x.sym + " with $1,000, an example of a " + x.light + " light"}>
+                  <span className="dot" aria-hidden="true" />{x.sym}<span className="ex-chip-l">{x.light}</span>
+                </Link>
+              ))}
+            </nav>
             <p className="fine">New to this? <Link href="/check/demo?amount=2000">Try the demo token</Link>, a real token with a narrow way out. Read-only: Egress never asks you to sign anything.</p>
           </div>
           <div className="own" role="group" aria-labelledby="own-h">

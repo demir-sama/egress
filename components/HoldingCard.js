@@ -229,7 +229,7 @@ export function HoldingCard({ h, d, i, defaultOpen, noLadder }) {
               <tbody>{h.pools.slice(0, 4).map((p) => <tr key={p.address}><td><a href={"https://www.geckoterminal.com/solana/pools/" + p.address} target="_blank" rel="noreferrer">{p.name}</a> · <a className="mini" href={"https://solscan.io/account/" + p.address} target="_blank" rel="noreferrer" aria-label={"View pool " + p.name + " on Solscan"}>Solscan</a></td><td>{p.dex}</td><td>{usd(p.reserveUsd)}</td></tr>)}</tbody></table>
           )}
           {h.pools.length > 0 && <p className="mini-note pool-note">{LABELS.poolTableNote}</p>}
-          {h.locksChecked && h.safety?.status === "incomplete" && <p className="mini-note">Safety checks: Incomplete. CoinGecko returned nothing for its {h.safety.missing.join(" and ")}, so Egress can't say whether that is safe. Missing is never counted as safe.</p>}
+          {h.locksChecked && h.safety?.status === "incomplete" && <p className="mini-note">Safety checks: Incomplete. No data came back for its {h.safety.missing.join(" and ")} (from CoinGecko{h.safety.missing.some((m) => /authority/.test(m)) ? " or a direct Solana read" : ""}), so Egress can't say whether that is safe. Missing is never counted as safe.</p>}
           {!h.locksChecked && <p className="mini-note">Safety checks (freeze, new supply, holders) run for the largest tokens only. This one was judged on pool size alone.</p>}
           <p className="mint">Token address <code>{h.address}</code>{h.tokenType !== "native" && <> · <a href={"https://solscan.io/token/" + h.address} target="_blank" rel="noreferrer">View on Solscan</a></>}</p>
           {!noLadder && <DataBadge />}

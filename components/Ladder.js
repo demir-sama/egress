@@ -46,8 +46,9 @@ export function Chart({ d }) {
 /**
  * @param {{ token: string, custom?: number, auto?: boolean, what?: string }} p  what: "your buy" | "your whole balance"
  */
-export function Ladder({ token, custom, auto = true, what = "your amount" }) {
-  const [d, setD] = useState(null);
+export function Ladder({ token, custom, auto = true, what = "your amount", initial = null }) {
+  // initial: the same simulator rows the check page already priced, so the headline and the simulator share one set of quotes.
+  const [d, setD] = useState(initial);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [mine, setMine] = useState(custom ? String(Math.round(custom * 100) / 100) : "");
@@ -65,7 +66,7 @@ export function Ladder({ token, custom, auto = true, what = "your amount" }) {
     } catch { setErr("The sell simulator couldn't load. Check your connection and try again."); }
     setBusy(false);
   }
-  useEffect(() => { if (started) load(custom ? Math.min(1e7, Math.round(custom * 100) / 100) : null); /* eslint-disable-next-line */ }, [started, token]);
+  useEffect(() => { if (started && !initial) load(custom ? Math.min(1e7, Math.round(custom * 100) / 100) : null); /* eslint-disable-next-line */ }, [started, token]);
 
   if (!started) return <div className="ladder"><button type="button" className="btn outline sm" onClick={() => setStarted(true)}>Simulate selling $100 to $10,000</button></div>;
   if (!d) return <div className="ladder" aria-busy={busy}><h3 className="ladder-h">What you'd get back at each size</h3>{err ? <p className="pb-err" role="alert">{err} <button className="btn ghost sm" onClick={() => load(null)}>Try again</button></p> : <p className="mini-note">Asking Jupiter for sell quotes…</p>}</div>;

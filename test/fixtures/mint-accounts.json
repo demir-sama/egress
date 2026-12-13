@@ -1,0 +1,42 @@
+{
+ "capturedAt": "2026-12-13T20:50:00Z",
+ "source": "Solana mainnet RPC getAccountInfo (encoding base64), checked against encoding jsonParsed",
+ "accounts": [
+  {
+   "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+   "symbol": "BONK",
+   "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+   "data": "AAAAAHlZUWfaSAxa4TRFAdIRt3NjQOP73wDs3mO2TciKzC8cCLastbnWHXoFAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+   "expect": {
+    "program": "spl-token",
+    "mintAuthority": null,
+    "freezeAuthority": null,
+    "decimals": 5
+   }
+  },
+  {
+   "mint": "DtcicPCKTKeAh7TDEzTym3hXeoHAoMiBdYJhMYxZpump",
+   "symbol": "CBUCKS",
+   "owner": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+   "data": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAoM5uVBdZAwAGAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARIAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAL+FQAxaNpFv0LIwB/DKVX6xu61ooIbeg8JYp/84frvvEwCzAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAv4VADFo2kW/QsjAH8MpVfrG7rWight6Dwlin/zh+u+8NAAAAQ2FydG9vbiBNb25leQYAAABDQlVDS1NQAAAAaHR0cHM6Ly9pcGZzLmlvL2lwZnMvYmFma3JlaWNzNXdkbmwyZmY3bG5wMmQyczZzdTM0eDRyNmdyNnZrd2R2aWNxN2N2M21td2djbnh3aXUAAAAA",
+   "expect": {
+    "program": "token-2022",
+    "mintAuthority": null,
+    "freezeAuthority": null,
+    "decimals": 6
+   }
+  },
+  {
+   "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+   "symbol": "USDC",
+   "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+   "data": "AQAAAJj+huiNm+Lqi8HMpIeLKYjCQPUrhCS/tA7Rot3LXhmbd9nST88FHgAGAQEAAABicKqKWcWUBbRShshncubNEm6bil06OFNtN/e0FOi2Zw==",
+   "expect": {
+    "program": "spl-token",
+    "mintAuthority": "BJE5MMbqXjVwjAF7oxwPYXnTXDyspzZyt4vwenNw5ruG",
+    "freezeAuthority": "7dGbd2QZcCKcTndnHcTL8q7SMVXAkp688NTQYwrRCrar",
+    "decimals": 6
+   }
+  }
+ ]
+}
