@@ -1,20 +1,62 @@
 "use client";
 /** Page orchestrator: input, wallet connect, request state. Presentation lives in /components. */
 import { useCallback, useEffect, useState } from "react";
-import { Door } from "../components/HoldingCard";
+import { Door, HoldingCard, DataBadge } from "../components/HoldingCard";
 import { Results, Skeleton } from "../components/Results";
-import { short } from "../components/format";
+import { short, usd, PLAIN } from "../components/format";
 import { SiteHeader, SiteFooter } from "../components/SiteChrome";
 import { Watchlist } from "../components/Watchlist";
 import { readSnap, writeSnap, addMany, readWatch } from "../components/watch-store";
 import { snapshotOf, diffSnapshots, parseWatchParam } from "../lib/watch";
 
+/** Token check before buying: paste a mint and an amount. */
+function TokenCheck() {
+  const [mint, setMint] = useState("");
+  const [amt, setAmt] = useState("500");
+  const [st, setSt] = useState({ status: "idle" });
+  async function go(e) {
+    e.preventDefault();
+    const a = mint.trim(); const u = Number(amt);
+    if (!VALID(a)) return setSt({ status: "error", error: "That doesn't look like a Solana token address." });
+    if (!(u >= 1)) return setSt({ status: "error", error: "Enter an amount of at least $1." });
+    setSt({ status: "loading" });
+    try {
+      const r = await fetch("/api/check?address=" + encodeURIComponent(a) + "&usd=" + u);
+      const j = await r.json().catch(() => ({ error: "Unexpected response from the server." }));
+      if (!r.ok || j.error) return setSt({ status: "error", error: j.error || "Something went wrong." });
+      setSt({ status: "done", data: j });
+    } catch { setSt({ status: "error", error: "Network problem. Try again." }); }
+  }
+  return (
+    <section className="tcheck" id="token-check" aria-labelledby="tc-h">
+      <h2 id="tc-h">Check a token before you buy</h2>
+      <p className="mini-note">Paste a token address and how much you'd put in. Egress tells you whether you could get that much back out.</p>
+      <form className="ask tc-form" onSubmit={go}>
+        <label htmlFor="tc-mint" className="sr-only">Token address</label>
+        <input id="tc-mint" value={mint} onChange={(e) => setMint(e.target.value)} placeholder="Token address (mint)" spellCheck={false} autoComplete="off" />
+        <label htmlFor="tc-usd" className="sr-only">Amount in US dollars</label>
+        <span className="usd-in"><span aria-hidden="true">$</span><input id="tc-usd" inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value.replace(/[^0-9.]/g, ""))} /></span>
+        <button className="btn primary" type="submit" disabled={st.status === "loading" || !mint.trim()}>{st.status === "loading" ? "Checking…" : "Check exit"}</button>
+      </form>
+      <div aria-live="polite" className="sr-only">{st.status === "loading" ? "Checking token" : st.status === "done" ? "Token result ready" : ""}</div>
+      {st.status === "loading" && <div className="card skel-card" aria-hidden="true" />}
+      {st.status === "error" && <p className="status err" role="alert">{st.error}</p>}
+      {st.status === "done" && (st.data.priced ? (
+        <div className="tc-result">
+          <p className="tc-title">If you bought {usd(st.data.usd)} of {st.data.holding.symbol}:</p>
+          <HoldingCard h={st.data.holding} i={0} defaultOpen />
+        </div>
+      ) : <p className="status err" role="alert">Coingecko has no price for this token, so its exit is Unknown.</p>)}
+    </section>
+  );
+}
+
 const VALID = (a) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a);
 
 const EXPLAIN = [
-  { v: "walk", open: 1, t: "Walk out", d: "Sell all of it for under 2% price impact." },
-  { v: "squeeze", open: 0.5, t: "Squeeze through", d: "Leave in pieces, or read the warning first." },
-  { v: "stuck", open: 0, t: "Stuck", d: "Thin liquidity, an impostor ticker, or a lock." },
+  { v: "walk", open: 1, t: "Open · walk out", d: "Sell all of it for under 2% price impact." },
+  { v: "squeeze", open: 0.5, t: "Narrow · squeeze through", d: "Leave in pieces, or read the warning first." },
+  { v: "stuck", open: 0, t: "Jammed · stuck", d: "Thin liquidity, an impostor ticker, or a lock." },
 ];
 
 export default function Home() {
@@ -112,13 +154,20 @@ export default function Home() {
       )}
       {state.status === "done" && state.data && <Results d={state.data} openSym={openSym} isDemo={state.demo} onDemo={demo} diff={diff} />}
 
+      <TokenCheck />
+
+      <section className="plain-words" aria-labelledby="pw-h">
+        <h2 id="pw-h">In plain English</h2>
+        <ul>{["impact", "impostor", "freeze", "mint", "crowd"].map((k) => { const [t, ...rest] = PLAIN[k].split(": "); return <li key={k}><b>{t}</b> {rest.join(": ")}</li>; })}</ul>
+      </section>
+
       <section className="how" id="how">
         <h2>Method <a className="more" href="/methodology">Full method and FAQ →</a></h2>
         <div className="how-grid">
           <div><span className="step">01</span><b>Holdings</b><p>Coingecko's onchain wallet balances for Solana give each token's USD value and its total liquidity across pools.</p></div>
-          <div><span className="step">02</span><b>Exit cost</b><p>Selling value V into a pool side of half the liquidity costs about V ÷ (half-liquidity + V). Under 2% walks, over 10% is stuck.</p></div>
+          <div><span className="step">02</span><b>Exit cost</b><p>A live Jupiter quote to USDC for the 10 largest holdings; otherwise V ÷ (half-liquidity + V) as an estimate. Under 2% is open, over 10% is jammed.</p></div>
           <div><span className="step">03</span><b>Locks</b><p>GeckoTerminal token data adds freeze and mint authority, honeypot flags, holder concentration, pool age and impostor tickers.</p></div>
-          <div><span className="step">04</span><b>Evidence</b><p>Open any door for the numbers: what you'd get back, who holds the supply, recent sell sizes and the pools behind it.</p></div>
+          <div><span className="step">04</span><b>Evidence</b><p>Crowd check counts the wallets behind the main pool's last 300 trades. Open any door for the dance floor, holders, recent sells and pools.</p></div>
         </div>
       </section>
       <SiteFooter />

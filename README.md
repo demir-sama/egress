@@ -4,11 +4,12 @@
 
 Egress is an exit check for Solana wallets. Paste an address, connect a wallet, or try the demo wallet: every token becomes a door.
 
-- **Walk out** (open door): you could sell the whole position for under 2% estimated price impact, and nothing locks the door.
-- **Squeeze through** (narrow door): you'd have to leave in pieces, or there is a warning worth reading.
-- **Stuck** (jammed door): selling would cost over 10%, liquidity is under $1,000, the token is an impostor of a well-known ticker, it is flagged as a honeypot, or the issuer can freeze it.
+- **Open · walk out**: you could sell the whole position for under 2% price impact (live Jupiter quote when available, else an estimate), and nothing locks the door.
+- **Narrow · squeeze through**: you'd have to leave in pieces, or there is a warning worth reading (including a thin crowd).
+- **Jammed · stuck**: selling would cost over 10%, liquidity is under $1,000, the token is an impostor of a well-known ticker, it is flagged as a honeypot, or the issuer can freeze it.
+- **Unknown**: Coingecko has no liquidity figure and no live quote came back. Missing data is never shown as Walk out.
 
-Built for Long Tail, the Coingecko API x Superteam hackathon on Solana (Consumer Apps track). Built from 13 Dec 2026, new project.
+Built for Long Tail, the Coingecko API x Superteam hackathon on Solana (Consumer Apps track). New project, built from 1 December (first commit 13 Dec 2026; see Build log).
 
 ![Egress landing: three door states explained above the fold](docs/screenshot-landing.svg)
 
@@ -23,11 +24,30 @@ All data is server-side from the Coingecko Pro API (Analyst plan):
 - `GET /onchain/wallets/{address}/balances?networks=solana`: holdings, USD value and each token's total reserve in USD.
 - `GET /onchain/networks/solana/tokens/{address}/info`: mint and freeze authority, honeypot flag, holder distribution, GT verification.
 - `GET /onchain/networks/solana/tokens/{address}/pools`: top pools, DEX, liquidity and pool age.
+- `GET /onchain/networks/solana/pools/{pool}/trades?token={mint}`: **Crowd check**. The newest trades (up to 300, last 24 h) on the token's main pool (the listed pool with the most 24 h volume; reported reserve is not used because spoof pools report billions). Counted in code: trades vs unique wallets, top-5 wallets' share of volume, wallets that both bought and sold, and a dance floor of one dot per wallet sized by volume (each links to Solscan).
+- `GET /onchain/networks/solana/tokens/{address}`: price, decimals and total reserve for the **token check before buying**.
 - `GET /onchain/networks/solana/tokens/{address}/trades`: recent trades, used to compare your position with the largest and typical recent sell.
 Exit cost is an estimate: selling value V into a token side of T = reserve/2 costs about V / (T + V) (constant-product approximation over total liquidity). Data is attributed in the UI: "Data provided by Coingecko" and "On-chain data provided by GeckoTerminal".
 
+### Crowd check thresholds (`CROWD` in lib/egress.js, shown on screen)
+| Verdict | Rule (main pool, last 24 h) |
+|---|---|
+| Empty Room | under 10 trades, or under 5 wallets |
+| Private Party | under 25 wallets, or the top 5 wallets made 70%+ of volume |
+| Packed | everything else |
+
+An Empty Room or Private Party adds an amber flag that can narrow an open door, never jam it; for deep, listed assets (over $5M liquidity and listed or GT-verified) it is an info note only. A small crowd is not proof of anything; the UI says "wallets", never "people", and makes no wash-trading claim.
+
+### Live quote check (Jupiter, read-only)
+For the 10 largest holdings the server asks Jupiter's keyless quote API (`GET https://api.jup.ag/swap/v1/quote`, input = the token, output = USDC, `restrictIntermediateTokens=true`) what selling the whole balance would return. The quote's shortfall against Coingecko's value becomes the door's cost, so the verdict uses the quote when one exists; other doors say **Estimate only**. A Jupiter "no route" jams the door. Egress never builds or signs a transaction. Keyless access is limited to about 0.5 requests/second per IP; an optional free-tier `JUPITER_API_KEY` raises that. Coingecko stays the core data source (holdings, prices, liquidity, locks, pools, trades).
+
+### Summary math
+"$X on paper" is Coingecko's value of every holding over $1. "About $Y if you sell today" adds the live quote where there is one, else the estimated proceeds for open and narrow doors; jammed doors without a quote and unknown doors count as $0.
+
 ## How Solana is used
 - Solana onchain data: SPL token balances, pools on Solana DEXes, token mint and freeze authorities.
+- Live sell quotes from Jupiter, Solana's swap aggregator, to USDC (read-only).
+- Solscan links for every wallet on the crowd dance floor.
 - Wallet connect: Phantom, Solflare or Backpack (injected Solana provider) to read your public key. Egress never asks you to sign.
 
 ## Run it
@@ -39,7 +59,13 @@ npm run dev            # http://localhost:3000, or /?demo=1 for the demo wallet
 With no key or if the API fails, the demo wallet falls back to a **recorded snapshot** of real API responses (`data/seed.json`, captured 13 Dec 2026), labelled in the UI. Nothing in it is hand-edited.
 
 ## Product features
-- **Exit check** for any Solana wallet: paste, connect (read-only) or open the demo.
+- **Exit check** for any Solana wallet: paste, connect (read-only) or open the demo. Summary first: "$X on paper, about $Y if you sell today", then open, narrow and jammed counts.
+- **Next step on each door**: the largest amount sellable under 2% price impact, plus the main reason for the verdict.
+- **Estimate vs live quote** on each of the 10 largest doors.
+- **Crowd check**: "300 trades. Only 19 wallets." on each checked door, with the dance floor in the detail panel.
+- **Token check before buying**: paste any token address and a dollar amount.
+- **Plain English**: one line each for price impact, impostor ticker, freeze authority, mint authority and the crowd check.
+- **Share card** with door counts and paper vs sell-today value (never the wallet address).
 - **Watchlist without accounts**: press Watch on any wallet; the list lives in your browser (localStorage) and can be shared as a link (`/?watch=addr1,addr2`).
 - **Changes since your last check**: every check saves a compact snapshot in your browser; the next check shows which doors moved (for example *walk out → stuck*), which tokens are new and which are gone.
 - **Alerts**: with alerts on, the open app (tab or installed PWA) re-checks watched wallets every 30 minutes and shows a browser notification when a door moves. There is no push server or email (see *Not included* below).
@@ -84,10 +110,13 @@ flowchart LR
     AW --> D[lib/coingecko.js<br/>data layer]
     AT --> D
     D --> CL[lib/cg-client.js<br/>cache, dedupe, retry, timeout]
+    D --> JP[lib/jupiter.js<br/>keyless sell quotes, 30 s cache]
     D --> E[lib/egress.js<br/>pure exit engine]
     D -. demo fallback .-> S[(data/seed.json<br/>recorded snapshot)]
   end
   CL -->|x-cg-pro-api-key, server only| CG[Coingecko Pro API<br/>GeckoTerminal onchain]
+  JP -->|read-only quote| JUP[Jupiter api.jup.ag]
+  P -->|GET /api/check| AC[app/api/check] --> D
 ```
 
 | Layer | File | Responsibility |
@@ -110,8 +139,19 @@ flowchart LR
 
 ## Tests
 ```bash
-npm test
+npm test   # 32 tests: exit math, verdict thresholds, quotes, Unknown, crowd math and thresholds, snapshot
 ```
+
+## Build log (from 1 December, real commit dates)
+All work happened on 13 Dec 2026 (WAT), in this repo's history:
+| Time (WAT) | Commit | What |
+|---|---|---|
+| 00:06 | f1d87e2, cc51ba2 | Initial commit; M1 exit check core flow, Coingecko onchain data, seeded demo |
+| 00:07–00:12 | d34b26a – f8b4286 | First deploy, Next.js security upgrade, mobile summary, shareable links |
+| 00:18–00:20 | d140dc9, 54e13c9 | Holder breakdown, recent-sell check, share card + OG image, empty state |
+| 00:26–00:29 | b43e35b, 143c497 | Architecture refactor (pure engine, cached client, rate limit, tests), engine fix |
+| 00:53–00:55 | bd92967, c069d29 | Watchlist, alerts, About/Privacy/Terms/Method, PWA, Demo-plan fallback |
+| ~01:20 | this release | Live Jupiter quotes, summary first, next step per door, Crowd check, token check, plain English, Unknown verdict, share card without address |
 
 ## Credits
 Built by Demir ([demir-sama](https://github.com/demir-sama)). MIT licence. Not financial advice.

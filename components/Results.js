@@ -2,7 +2,7 @@
 /** Presentation: wallet summary, verdict legend, door grid, empty state and attribution. */
 import { useEffect, useState } from "react";
 import { isWatched, toggleWatch } from "./watch-store";
-import { HoldingCard } from "./HoldingCard";
+import { HoldingCard, DataBadge } from "./HoldingCard";
 import { usd } from "./format";
 
 export function Skeleton() {
@@ -14,7 +14,7 @@ export function Skeleton() {
   );
 }
 
-const VLABEL = { walk: "walk out", squeeze: "squeeze", stuck: "stuck" };
+const VLABEL = { walk: "open", squeeze: "narrow", stuck: "jammed", unknown: "unknown" };
 
 /** "Since your last check" panel. @param {{ diff: ReturnType<typeof import("../lib/watch").diffSnapshots> | null, watched: boolean }} p */
 function Changes({ diff, watched }) {
@@ -45,14 +45,20 @@ export function Results({ d, openSym, isDemo, onDemo, diff }) {
   const empty = d.holdings.length === 0;
   return (
     <section id="results" className="results" aria-label="Exit check results">
-      <div className="summary">
+      <div className="headline">
+        <h2 className="paper"><span className="num">{usd(d.total)}</span> on paper, <span className="green num">about {usd(d.sellToday ?? d.cleanExit)}</span> if you sell today</h2>
+        <p className="counts">
+          <span className="tag-walk"><i />{d.counts.walk} open</span><span className="tag-squeeze"><i />{d.counts.squeeze} narrow</span><span className="tag-stuck"><i />{d.counts.stuck} jammed</span>{d.counts.unknown > 0 && <span className="tag-unknown"><i />{d.counts.unknown} unknown</span>}
+        </p>
+        <p className="sub">"Sell today" uses live Jupiter quotes for {d.quoted ?? 0} of the {Math.min(d.holdings.length, d.quoteLimit || 10)} largest holdings and estimates for the rest. Jammed doors without a quote{d.counts.unknown > 0 ? " and unknown doors (" + usd(d.unknownValue) + ")" : ""} count as $0. At under 2% impact per token you could sell {usd(d.cleanExit)}.</p>
+        <DataBadge />
+      </div>
+      <div className="summary slim">
         <div><span className="k">Wallet</span><span className="v mono">{d.wallet?.slice(0, 6)}…{d.wallet?.slice(-6)}</span></div>
         <div><span className="k">Holdings over $1</span><span className="v num">{d.holdings.length}</span></div>
-        <div><span className="k">Total value</span><span className="v num">{usd(d.total)}</span></div>
-        <div className="big"><span className="k">You could leave with</span><span className="v green num">{usd(d.cleanExit)}</span><span className="sub">today, at up to 2% price impact per token, skipping stuck ones</span></div>
+        <div><span className="k">Live quotes</span><span className="v num">{d.quoted ?? 0}</span></div>
       </div>
       <div className="legend">
-        <span className="tag-walk"><i />{d.counts.walk} walk out</span><span className="tag-squeeze"><i />{d.counts.squeeze} squeeze through</span><span className="tag-stuck"><i />{d.counts.stuck} stuck</span>
         {!empty && (
           <span className="actions">
             <button className={"src watch-btn" + (watched ? " on" : "")} aria-pressed={watched} onClick={() => toggleWatch(d.wallet)}>{watched ? "★ Watching" : "☆ Watch"}</button>
@@ -85,7 +91,8 @@ export function Results({ d, openSym, isDemo, onDemo, diff }) {
       <footer className="attrib">
         <span>Data provided by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">Coingecko</a></span>
         <span>On-chain data provided by <a href="https://www.geckoterminal.com" target="_blank" rel="noreferrer">GeckoTerminal</a></span>
-        <span className="note">Price impact is an estimate from total pool liquidity (constant-product approximation). Not financial advice.</span>
+        <span>Data by CoinGecko API</span><span>Sell quotes by <a href="https://jup.ag" target="_blank" rel="noreferrer">Jupiter</a> (read-only)</span>
+        <span className="note">Estimates use total pool liquidity (constant-product approximation); live quotes are Jupiter's best route to USDC at the moment of the check. Not financial advice.</span>
       </footer>
     </section>
   );

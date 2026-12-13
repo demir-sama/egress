@@ -77,7 +77,7 @@ test("analyzeWallet: totals, counts, dust filter and clean-exit sum", () => {
   const w = analyzeWallet(body, {}, NOW);
   assert.equal(w.holdings.length, 2);
   assert.equal(w.total, 1500);
-  assert.deepEqual(w.counts, { walk: 1, squeeze: 0, stuck: 1 });
+  assert.deepEqual(w.counts, { walk: 1, squeeze: 0, stuck: 1, unknown: 0 });
   assert.equal(w.cleanExit, 1000);
   assert.equal(w.uncheckedLocks, 2);
 });
