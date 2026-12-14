@@ -95,7 +95,7 @@ export function Trend({ tr }) {
 const DRIVES = <span className="chip chip-sm chip-live">Drives the verdict</span>;
 
 /** The three measurements, never mixed: execution shortfall, Jupiter price impact, estimated pool impact. */
-export function Measures({ h }) {
+export function Measures({ h, disputed = false }) {
   const m = h.measures;
   if (!m) return null;
   const es = m.executionShortfall;
@@ -103,7 +103,7 @@ export function Measures({ h }) {
     <>
       <div><dt>Execution shortfall<span className="dd-sub">{m.reference} minus the live quote</span></dt><dd>{es && m.uncertain ? <><b>Uncertain</b>{m.verdictMeasure === "executionShortfall" && DRIVES}<span className="dd-sub">CoinGecko's prices for it disagree, so this isn't shown as a firm dollar figure. The quote itself pays {usd(es.proceedsUsd)}.</span></> : es ? <>{es.usd >= 0 ? usd(es.usd) : "−" + usd(-es.usd)} <b>({es.pct >= 0 ? pct(es.pct) : "−" + pct(-es.pct)})</b>{m.verdictMeasure === "executionShortfall" && DRIVES}{es.usd < 0 && <span className="dd-sub">The quote pays more than CoinGecko's price.</span>}</> : <span className="dd-sub">No live quote</span>}</dd></div>
       <div><dt>Jupiter price impact<span className="dd-sub">as Jupiter reports it for this swap</span></dt><dd>{m.jupiterPriceImpact != null ? <>{pct(m.jupiterPriceImpact)}{m.jupiterPriceImpact >= 0.99 && <span className="dd-sub">Jupiter caps this figure at 100%.</span>}<span className="dd-sub">Shown for comparison; not used for the verdict.</span></> : <span className="dd-sub">Not reported</span>}</dd></div>
-      <div><dt>Estimated pool impact<span className="dd-sub">model from pool size, used only without a live quote</span></dt><dd>{m.estimatedPoolImpact ? <>{pct(m.estimatedPoolImpact.pct)}{m.verdictMeasure === "estimatedPoolImpact" && DRIVES}</> : <span className="dd-sub">No liquidity figure</span>}</dd></div>
+      {!disputed && <div><dt>Estimated pool impact<span className="dd-sub">model from pool size, used only without a live quote</span></dt><dd>{m.estimatedPoolImpact ? <>{pct(m.estimatedPoolImpact.pct)}{m.verdictMeasure === "estimatedPoolImpact" && DRIVES}</> : <span className="dd-sub">No liquidity figure</span>}</dd></div>}
     </>
   );
 }
@@ -111,8 +111,9 @@ export function Measures({ h }) {
 const RESULT = { red: "Blocks", amber: "Warns", info: "Context", pass: "Pass", missing: "Missing" };
 
 /** Evidence table: every signal with its value, threshold, source and result. Missing data is never a pass. */
-export function Evidence({ h }) {
-  const rows = h.evidence || [];
+export function Evidence({ h, disputed = false }) {
+  let rows = h.evidence || [];
+  if (disputed) rows = rows.filter((r) => r.id !== "cost" && !/shortfall|pool impact|sellable|safe sell/i.test(r.signal + " " + r.value + " " + (r.note || "")));
   if (!rows.length) return null;
   return (
     <section className="evidence" aria-label={"Evidence for " + h.symbol}>
@@ -215,16 +216,17 @@ export function HoldingCard({ h, d, i, defaultOpen, noLadder, safeSell: tokenSaf
           <p className="basis-line"><span className={"basis" + (h.est.basis === "quote" ? " live" : "")}>{h.est.basis === "quote" ? "Live quote" : "Estimate only"}</span> <span className="mini-note">{h.est.basis === "quote" ? "Jupiter was asked what selling the whole balance would return." : "Worked out from the size of its trading pools. No live quote."}</span></p>
           <dl className="stats">
             <div><dt>If you sold it all now</dt><dd>{h.verdict === "unknown" ? "Unknown" : <>about <b>{usd(h.est.receive)}</b><span className="dd-sub">{h.est.basis === "quote" ? "live quote" : "estimate"}</span></>}</dd></div>
-            <Measures h={h} />
-            {tokenSafe ? (() => { const w = tokenSafeSellWhy(tokenSafe); return <div><dt>{w.heading}</dt><dd>{w.amount === "Unknown" ? "Unknown" : <><b>{w.amount}</b> <span className="chip chip-sm">{w.label}</span></>}{w.evidence && <span className="dd-sub">{w.evidence} <span className="chip chip-sm">{LABELS.estimateFromPool}</span></span>}</dd></div>; })() : h.safeSell && h.safeSell.basis === "quote" ? <div><dt>Most you can sell at once with under a 2% loss</dt><dd>{h.safeSell.usd == null ? <b>Under {usd(h.safeSell.below)}</b> : <b>{h.safeSell.atLeast ? "At least " : "Up to "}{usd(h.safeSell.usd)}</b>} <span className="chip chip-sm">{sellBasisLabel("quote")}</span><span className="dd-sub">Live Jupiter sell quotes at $100 to $10,000. Pool-size estimate: {h.est.sellableAt2 >= h.value ? "all of it" : "about " + usd(h.est.sellableAt2)} <span className="chip chip-sm">{sellBasisLabel("estimate")}</span></span></dd></div> : <div><dt>Most you can sell at once with under 2% estimated pool impact</dt><dd>{h.verdict === "unknown" ? "Unknown" : <>{h.est.sellableAt2 >= h.value ? "All of it" : <b>{usd(h.est.sellableAt2)}</b>} <span className="chip chip-sm">{sellBasisLabel(h.sellableBasis)}</span></>}</dd></div>}
+            <Measures h={h} disputed={disputed} />
+            {!disputed && (tokenSafe ? (() => { const w = tokenSafeSellWhy(tokenSafe); return <div><dt>{w.heading}</dt><dd>{w.amount === "Unknown" ? "Unknown" : <><b>{w.amount}</b> <span className="chip chip-sm">{w.label}</span></>}{w.evidence && <span className="dd-sub">{w.evidence} <span className="chip chip-sm">{LABELS.estimateFromPool}</span></span>}</dd></div>; })() : h.safeSell && h.safeSell.basis === "quote" ? <div><dt>Most you can sell at once with under a 2% loss</dt><dd>{h.safeSell.usd == null ? <b>Under {usd(h.safeSell.below)}</b> : <b>{h.safeSell.atLeast ? "At least " : "Up to "}{usd(h.safeSell.usd)}</b>} <span className="chip chip-sm">{sellBasisLabel("quote")}</span><span className="dd-sub">Live Jupiter sell quotes at $100 to $10,000. Pool-size estimate: {h.est.sellableAt2 >= h.value ? "all of it" : "about " + usd(h.est.sellableAt2)} <span className="chip chip-sm">{sellBasisLabel("estimate")}</span></span></dd></div> : <div><dt>Most you can sell at once with under 2% estimated pool impact</dt><dd>{h.verdict === "unknown" ? "Unknown" : <>{h.est.sellableAt2 >= h.value ? "All of it" : <b>{usd(h.est.sellableAt2)}</b>} <span className="chip chip-sm">{sellBasisLabel(h.sellableBasis)}</span></>}</dd></div>)}
+            {disputed && <div><dt>Other sizes</dt><dd>Price data conflicts, so other sizes can't be estimated.</dd></div>}
             <div><dt>{LABELS.tokenLiquidity}</dt><dd>{h.reserveKnown || h.tokenType === "native" ? usd(h.reserve) : "Unknown"}<span className="dd-sub">{LABELS.tokenLiquidityNote}</span></dd></div>
             {h.ageDays != null && <div><dt>Trading since</dt><dd>{h.ageDays < 1 ? "less than a day" : Math.round(h.ageDays) + " days ago"}</dd></div>}
           </dl>
           <p className="plain">{PLAIN.impact}</p>
-          <QuoteCompare h={h} />
+          {!disputed && <QuoteCompare h={h} />}
           {h.tokenType !== "native" && <TokenWatchButton mint={h.address} symbol={h.symbol} />}
           {!noLadder && h.priceUsd > 0 && <Ladder token={h.tokenType === "native" ? "SOL" : h.address} custom={Math.min(1e7, h.value)} auto={false} what="your whole balance" />}
-          <Evidence h={h} />
+          <Evidence h={h} disputed={disputed} />
           <Crowd h={h} />
           <Holders h={h} />
           <Trades h={h} />

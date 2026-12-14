@@ -48,3 +48,17 @@ test("disputed reference price hides sell simulator, safe sell, value and shortf
   assert.match(card, /!disputed && <span className="val">/);
   assert.match(card, /Price data conflicts, so other sizes can't be estimated\./);
 });
+
+test("disputed price: Why?, proof evidence and top summary hide sell size, pool estimate and every shortfall %", () => {
+  const pb = read("components/PreBuy.js");
+  assert.match(pb, /!disputed && <span className="dd-sub">\{pct\(Math\.max\(0, rt\.lostPct\)\)\}/);
+  assert.match(pb, /Price data conflicts, so other sizes can't be estimated\./);
+  const card = read("components/HoldingCard.js");
+  assert.match(card, /!disputed && \(tokenSafe/);
+  assert.match(card, /!disputed && <QuoteCompare/);
+  assert.match(card, /!disputed && <div><dt>Estimated pool impact/);
+  assert.match(card, /rows\.filter\(\(r\) => r\.id !== "cost"/);
+  const ev = read("lib/evidence.js");
+  assert.doesNotMatch(ev, /Against the reference used it would be/);
+  assert.match(ev, /Price data conflicts, so other sizes can't be estimated\./);
+});
