@@ -25,7 +25,7 @@ git clone https://github.com/demir-sama/egress && cd egress
 npm install
 cp .env.example .env.local   # add CG_DEMO_KEY: a free CoinGecko Demo key from https://www.coingecko.com/en/api
 npm run dev                  # http://localhost:3000, then try /check/demo?amount=1000 or /?demo=1
-npm test                     # 194 unit tests, no network
+npm test                     # 196 unit tests, no network
 npm run build
 # optional browser smoke test:
 npm i --no-save playwright && npx playwright install chromium
@@ -50,7 +50,7 @@ git clone https://github.com/demir-sama/egress && cd egress
 cp .env.example .env.local   # add CG_DEMO_KEY (free CoinGecko Demo key): live checks need it. With no key the demo token and demo wallet run on the recorded sample
 npm install
 npm run dev                  # open http://localhost:3000, type BONK and $500, press "Check the exit" (or open /check/demo?amount=2000)
-npm test                     # 194 unit tests, no network
+npm test                     # 196 unit tests, no network
 npm i --no-save playwright && npx playwright install chromium
 BASE_URL=http://localhost:3000 npm run test:e2e   # browser smoke test: check before you buy, share link, demo token, reveal, Why?, 390 px, Blink
 ```
@@ -62,6 +62,7 @@ BASE_URL=http://localhost:3000 npm run test:e2e   # browser smoke test: check be
 - **The home page leads with it.** The token box takes a name, symbol or mint address (resolved with CoinGecko's onchain pool search: exact symbol first, then most money in pools, with "Not the one you meant?" alternatives). Amount in US dollars.
 - **Biggest easy buy from live quotes.** When Jupiter quotes the simulator sizes, the biggest buy that's still easy to sell is the largest size where it and every smaller size lose under 2% (the same 2% threshold as everywhere), labelled "Backed by a live quote", so it always agrees with the simulator's "Up to $X sells for under a 2% loss". The pool-size figure stays as the fallback when quotes are missing and is shown beside it, labelled "Estimate from pool size". On token checks the top summary, the token card's Next step and the Why? panel all use this same live-quote-backed amount; the pool-size estimate is used only when there's no live quote (labelled "Estimate from pool size (no live quote)"), and in Why? it is shown only for comparison.
 - **Price on screen vs real exit.** Right under the sentence: what CoinGecko's price says the tokens your buy gets are worth, next to what a live Jupiter sale of them returns, and the gap in dollars and percent. Labelled as an estimate when no live quote came back.
+- **Disputed reference price.** When CoinGecko's token price and its deepest pool's price (or a live buy quote) disagree by more than 25%, or a live sell quote pays under half the reference while the pool model says the sale should cost under 10%, the reference price is disputed. On those checks Egress hides the sell simulator, chart, size table, safe-sell amount, pool-size estimate, estimated pool impact, shortfall percentages and the position value (in the page, the Why? panel, the proof card and the share card). It shows only the live round-trip quote and the note “Price data conflicts, so other sizes can't be estimated.” Missing or conflicting data is never turned into a firm figure or a pass. Other tokens are unchanged.
 - **Data freshness line.** Each check says where its key figures came from and how long ago they were fetched: CoinGecko (price and pools), Jupiter quote, Solana on-chain. Only real fetch times are shown.
 - **Safer sell size on wallets uses live quotes too.** For narrow or jammed holdings with a live quote, the wallet card, its next step and the Blink use the largest simulator size that sells under 2% on live Jupiter quotes, labelled "Backed by a live quote"; the pool-size estimate stays as the fallback and is shown beside it.
 - **Round trip in plain words.** Two read-only Jupiter quotes: what $V of USDC buys, then what selling those tokens straight back returns. If Jupiter doesn't answer, the same pool model as the exit engine: the buy costs V / (T + V), and selling what you got costs the same formula again (T = CoinGecko's token total, not halved). Labelled "Live quotes" or "Estimate".
@@ -329,7 +330,7 @@ flowchart LR
 | Presentation | `app/page.js`, `components/` | Rendering only; no business rules in the UI. |
 
 ### Why it is built this way
-- **Engine as pure functions** so every verdict is unit-tested without the network (`npm test`, 194 tests, including the reveal (biggest real gap, no-gap case, Live quote / Estimate / Sample label) and the snapshot fallback, and including a check that the "sellable at up to 2%" figure really costs 2% under the same model, and that the recorded demo produces all three verdicts and an impostor).
+- **Engine as pure functions** so every verdict is unit-tested without the network (`npm test`, 196 tests, including the reveal (biggest real gap, no-gap case, Live quote / Estimate / Sample label) and the snapshot fallback, and including a check that the "sellable at up to 2%" figure really costs 2% under the same model, and that the recorded demo produces all three verdicts and an impostor).
 - **Credit budget** (Analyst path): one wallet check costs 1 balances call plus 2 calls (info + pools) for each of the 12 largest tokens. Smaller holdings are judged on liquidity alone and labelled as such, which keeps a 100-token whale under ~25 calls. Recent trades are fetched only when a user opens a door.
 - **Caching**: identical calls are served from memory within 60 s while the Analyst plan is primary, and for 5 to 30 minutes per endpoint while the free Demo plan is primary (see the plan table above). Concurrent identical calls share one request, so a shared link going round doesn't multiply API usage. Live responses are also cached by Vercel's CDN: the demo wallet for 30 min, other wallets for 5 min, token checks and recent sells for 10 min. Non-live responses (snapshot, errors) are `private`.
 - **Rate limits**: our own 30 requests/min per IP protects the key; on a CoinGecko 429 the client waits 1.2 s and retries once, then the UI says so plainly instead of showing a blank screen. The demo wallet always renders, falling back to the recorded snapshot.
@@ -338,7 +339,7 @@ flowchart LR
 
 ## Tests
 ```bash
-npm test   # 194 tests: price-uncertain bucket (shown = recoverable + gap + uncertain), deciding-row order, evidence rows (missing never passes, thin never malicious, one deciding row), deep-and-widely-traded rule, reference-price disputes, one token-check engine, exit health history (trends compare like with like, alerts, backfill, shards, cron schedule), the three measurements, sell simulator, recoverable rule, check before you buy (round trip, lights, reasons, search ranking, inputs, Blink), Action metadata and read-only buttons, OHLCV trend maths, .sol names, exit math, verdict thresholds, quotes, Unknown, crowd math and thresholds, reveal and labels, snapshot fallback, plan switching, cooldowns, cache
+npm test   # 196 tests: price-uncertain bucket (shown = recoverable + gap + uncertain), deciding-row order, evidence rows (missing never passes, thin never malicious, one deciding row), deep-and-widely-traded rule, reference-price disputes, one token-check engine, exit health history (trends compare like with like, alerts, backfill, shards, cron schedule), the three measurements, sell simulator, recoverable rule, check before you buy (round trip, lights, reasons, search ranking, inputs, Blink), Action metadata and read-only buttons, OHLCV trend maths, .sol names, exit math, verdict thresholds, quotes, Unknown, crowd math and thresholds, reveal and labels, snapshot fallback, plan switching, cooldowns, cache
 ```
 
 ## Build log (from 1 December, real git history)
