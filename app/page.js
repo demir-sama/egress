@@ -47,7 +47,7 @@ const VALID = (a) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a);
 const EXPLAIN = [
   { v: "walk", open: 1, t: "Open · easy to sell", d: "You could sell all of it and the price barely moves." },
   { v: "squeeze", open: 0.5, t: "Narrow · sell in pieces", d: "Selling it all at once costs a lot, or there is a warning. Sell a bit at a time." },
-  { v: "stuck", open: 0, t: "Jammed · can't sell", d: "Almost no buyers, a lock, or a fake token. Don't count on getting anything." },
+  { v: "stuck", open: 0, t: "Jammed · hard to sell", d: "Almost no buyers, a lock, or a fake token. Don't count on getting anything." },
 ];
 
 const getJson = (url) => fetch(url).then(async (r) => { const j = await r.json().catch(() => null); return r.ok && j && !j.error ? j : null; }).catch(() => null);

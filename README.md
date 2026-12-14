@@ -40,7 +40,7 @@ Optional, for exit history: `DATABASE_URL` (Neon) and `CRON_SECRET`. With no key
 ## How it works
 1. **Resolve.** A token name, symbol or address goes through CoinGecko's onchain search; a wallet or .sol name is read through CoinGecko's wallet balances (or Solana RPC on the free plan).
 2. **Ask the market.** For each token: CoinGecko token info and pools (price, liquidity, authorities, holders, verification), then read-only Jupiter quotes for the sale (and the buy, before you buy).
-3. **Measure.** Execution shortfall from the quote against CoinGecko's price; estimated pool impact only when no quote exists; Jupiter's own price impact shown beside it for comparison.
+3. **Measure.** Less than screen price from the quote against CoinGecko's price; estimated pool impact only when no quote exists; Jupiter's own price impact shown beside it for comparison.
 4. **Judge.** One pure engine (`lib/egress.js`) turns the numbers into a door (Open, Narrow, Jammed, Unknown) or a light (green, amber, red, grey), and `lib/evidence.js` lists every signal with its threshold, source and result, marking the row that decided.
 5. **Add up.** `lib/recoverable.js` applies one rule per holding, so shown = recoverable + Exit Gap + price uncertain to the cent.
 6. **Remember.** Watched tokens get a daily snapshot (Vercel Cron to Neon Postgres), and the history page says whether the exit is getting easier or harder.
@@ -67,7 +67,7 @@ All data is server-side from the CoinGecko API. Endpoints below work on the free
 "Almost no trading" or "Few traders" adds an amber flag that can narrow an open door, never jam it; for deep, listed assets (over $5M liquidity and listed or GT-verified) it is an info note only. A small crowd is not proof of anything; the UI says "wallets", never "people", and makes no wash-trading claim.
 
 ### Live quote check (Jupiter, read-only)
-For the 10 largest holdings the server asks Jupiter's keyless quote API (`GET https://api.jup.ag/swap/v1/quote`, input = the token, output = USDC, `restrictIntermediateTokens=true`) what selling the whole balance would return. The door's cost is then the **execution shortfall**: CoinGecko price × balance minus the quote's USDC proceeds, in $ and %. Jupiter's own `priceImpactPct` is shown beside it as **Jupiter price impact**, exactly as reported, and is never used for the verdict. Doors without a quote say **Estimate only** and use the **estimated pool impact**. A Jupiter "no route" jams the door. Egress never builds or signs a transaction. Keyless access is limited to about 0.5 requests/second per IP; an optional free-tier `JUPITER_API_KEY` raises that. CoinGecko stays the core data source (holdings, prices, liquidity, locks, pools, trades).
+For the 10 largest holdings the server asks Jupiter's keyless quote API (`GET https://api.jup.ag/swap/v1/quote`, input = the token, output = USDC, `restrictIntermediateTokens=true`) what selling the whole balance would return. The door's cost is then the **less than screen price**: CoinGecko price × balance minus the quote's USDC proceeds, in $ and %. Jupiter's own `priceImpactPct` is shown beside it as **Jupiter price impact**, exactly as reported, and is never used for the verdict. Doors without a quote say **Estimate only** and use the **estimated pool impact**. A Jupiter "no route" jams the door. Egress never builds or signs a transaction. Keyless access is limited to about 0.5 requests/second per IP; an optional free-tier `JUPITER_API_KEY` raises that. CoinGecko stays the core data source (holdings, prices, liquidity, locks, pools, trades).
 
 ## How Solana is used
 - Solana onchain data: SPL token balances, pools on Solana DEXes, token mint and freeze authorities.
@@ -80,26 +80,23 @@ For the 10 largest holdings the server asks Jupiter's keyless quote API (`GET ht
 - **Solana Action / Blink** (`/api/actions/exit-check`, `/actions.json`): GET returns the Action (icon, title, description, inputs for the connected wallet, a wallet or .sol name, a token before you buy (one box for the token and the dollars, like "BONK 1000"), or a token address); no button asks for two inputs, so Blink clients that draw a form show all five buttons; POST runs the same engine and answers with a `post` response whose next action is shown inline, plus an `external-link` to the full check. CORS and `X-Action-Version` / `X-Blockchain-Ids` headers per the spec. "Check my connected wallet" uses only the `account` public key the Blink client sends. No transaction is ever built.
 - **.sol names** resolved through Solana Name Service (SNS SDK proxy) in the wallet box and the Blink.
 
+## Limits
+- **Estimates, not guarantees.** A quote is a price for that moment; the sale itself can pay differently. Egress never trades.
+- **Disputed prices stay disputed.** When CoinGecko's token price and the pools disagree, Egress sets the value aside as price uncertain instead of picking a number. On those checks only the live round-trip quote and the note “Price data conflicts, so other sizes can't be estimated.” are shown.
+- **Missing authority data** shows Missing and makes Safety checks read Incomplete. Egress reads the mint account on Solana directly when CoinGecko has no value. If that read fails, the field stays Missing and Safety checks stay Incomplete. CoinGecko returns "unknown" for the honeypot flag on every Solana token we checked, so that flag also shows Missing and isn't counted.
+- **Holders are shares only.** CoinGecko doesn't return top-holder addresses, so they can't be linked to Solscan; pool, token and crowd wallets are linked.
+- **History is young.** Daily snapshots started on 13 Dec 2026; older days are OHLCV backfill, labelled as trading activity.
+- **Coverage.** Quotes for the 10 largest holdings, safety checks for the 12 largest (8 on the free plan), holdings under $1 skipped, at most 100 per wallet.
+- **Keyless Jupiter.** Rate-limited; on a 429 Egress falls back to the labelled estimate.
+
+## Not included (and why)
+- **Email alerts**: free senders need a verified sender domain to email arbitrary users, and Egress has no domain yet. Browser notifications are used instead.
+- **Background push** while the app is closed: needs a push subscription store and a scheduler; Vercel Hobby cron runs once a day. Planned once there is a domain and a database.
+
 ## Deeper docs
 - **[Architecture](docs/architecture.md)** — layer diagram, file responsibilities, caching, rate limits and why the engine is pure functions.
 - **[Methodology](docs/methodology.md)** — the three measurements, Exit Gap math, sell simulator, evidence rules and exit-health history.
-
-## Build log
-Taken from `git log` on `main`. The project was started for the Long Tail hackathon; the first commit (`f1d87e2`, "Initial commit") is 13 Dec 2026 00:06 WAT. No code predates 1 December 2026.
-
-| Date (WAT) | Commit | What changed |
-|---|---|---|
-| 13 Dec 00:06 | f1d87e2 | Initial commit |
-| 13 Dec | cc51ba2, 5484986 | Exit-check core, CoinGecko onchain data, live Jupiter quotes, Crowd check, Unknown verdict, share card |
-| 13 Dec | 7ef8434, a3495f4 | Simplest first look (biggest-gap reveal), demo wallet with a real public gap, restyle |
-| 13 Dec | 866f1f3, 21a4429 | Solana Action + Blink (read-only), .sol names, OHLCV trend, come-back strip, Was this useful? |
-| 13 Dec | eb9f12b | Check before you buy: home leads with token + amount, round trip, green/amber/red light, share pages, Blink buy button |
-| 13 Dec | 639e0bd | Judge fixes: biggest easy buy from live sell quotes, on-chain freeze/mint for SPL Token + Token-2022, honest no-key setup |
-| 13 Dec | b73514c, a9dd174 | Price on screen vs real exit, data freshness, one safe-sell amount from live quotes (pool estimate only as labelled fallback) |
-| 14 Dec 00:15 | 751bbed | Post-judge: disputed price is not shown as the price on screen; wallet summary says Price quote. 194 tests |
-| 14 Dec 10:12 | e9a38a4 | Disputed-price checks hide the sell simulator, safe sell, value and shortfall. 196 tests |
-| 14 Dec 10:18 | 5d4ddf1 | Also hide sell size, pool estimate and every shortfall % from Why?, proof evidence and top summary |
-| 14 Dec 10:35 | c3c7c8c | README matches the live app (196 tests, disputed-price checks) |
+- **[Build log](docs/build-log.md)** — real git history from the first commit.
 
 ## Credits
 Built by Demir ([demir-sama](https://github.com/demir-sama)). MIT licence. Not financial advice.

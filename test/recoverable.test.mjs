@@ -17,7 +17,7 @@ test("recoverable rule: one outcome per case", () => {
     [990, "shortfall", "quote"], [560, "shortfall", "quote-jammed"], [0, "noexit", "blocked:noroute"],
     [0, "unverified", "unknown"], [0, "noexit", "estimate-jammed"], [190, "poolImpact", "estimate"],
   ]);
-  assert.match(recoverableOf(B).text, /jammed because the execution shortfall for a full sale is 44\.0%, but that sale would still pay/);
+  assert.match(recoverableOf(B).text, /jammed because the sale is less than the screen price by 44\.0%, but that sale would still pay/);
   assert.match(recoverableOf(E).text, /under \$1,000/);
 });
 

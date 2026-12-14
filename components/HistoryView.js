@@ -21,7 +21,7 @@ function CostChart({ snaps, size }) {
   const y = (v) => PAD.t + (1 - Math.min(v, ymax) / ymax) * (H - PAD.t - PAD.b);
   const es = pts.filter((p) => p.kind === "executionShortfall");
   const ticks = [0, ymax / 2, ymax];
-  const label = "Cost of selling " + SIZE[size] + " at each daily check: " + pts.map((p) => day(p.at) + " " + (p.kind === "noRoute" ? "no route" : (p.kind === "executionShortfall" ? "execution shortfall " : "estimated pool impact ") + pct(p.value))).join("; ");
+  const label = "Cost of selling " + SIZE[size] + " at each daily check: " + pts.map((p) => day(p.at) + " " + (p.kind === "noRoute" ? "no route" : (p.kind === "executionShortfall" ? "less than screen price " : "estimated pool impact ") + pct(p.value))).join("; ");
   return (
     <figure className="hist-fig">
       <svg viewBox={"0 0 " + W + " " + H} role="img" aria-label={label} className="hist-svg">
@@ -34,7 +34,7 @@ function CostChart({ snaps, size }) {
         {t1 !== t0 && <text x={W - PAD.r} y={H - 8} textAnchor="end" className="ax">{day(t1)}</text>}
       </svg>
       <figcaption className="lc-key">
-        <span><i className="k-dot" />Execution shortfall (live Jupiter quote vs CoinGecko price × amount)</span>
+        <span><i className="k-dot" />Less than screen price (live Jupiter quote vs CoinGecko price × amount)</span>
         <span><i className="k-dot hollow" />Estimated pool impact (no quote)</span>
         <span><i className="k-dia" />Jupiter price impact, as reported (comparison only)</span>
         <span><i className="k-x">✕</i>No route</span>
@@ -92,14 +92,14 @@ export function HistoryView({ mint }) {
       <section aria-labelledby="h-rec">
         <h2 id="h-rec">Is the exit getting easier or harder?</h2>
         <p className="mini-note">Recorded by Egress: one snapshot per daily check, {snaps.length} so far{snaps[0] ? ", since " + day(snaps[0].at) : ""}. Each point keeps its measurement name; trends only compare like with like.</p>
-        {latest && <p>Latest verdict for a $1,000 sale: <b className={"t-" + latest.verdict}>{LABEL[latest.verdict]}</b>{latest.verdictMeasure && latest.verdictMeasure !== "flag" ? " · driven by the " + (latest.verdictMeasure === "executionShortfall" ? "execution shortfall" : "estimated pool impact") : latest.verdictMeasure === "flag" ? " · driven by a red flag" : ""}</p>}
+        {latest && <p>Latest verdict for a $1,000 sale: <b className={"t-" + latest.verdict}>{LABEL[latest.verdict]}</b>{latest.verdictMeasure && latest.verdictMeasure !== "flag" ? " · driven by the " + (latest.verdictMeasure === "executionShortfall" ? "less than screen price" : "estimated pool impact") : latest.verdictMeasure === "flag" ? " · driven by a red flag" : ""}</p>}
         <div className="seg-tabs" role="group" aria-label="Sale size">{SNAP_SIZES.map((u) => <button key={u} className={"btn sm " + (u === size ? "primary" : "ghost")} aria-pressed={u === size} onClick={() => setSize(u)}>Sell {SIZE[u]}</button>)}</div>
         {t && <p className={"tw-trend t-" + t.direction}><b>{trendText(t).replace("for a $1,000 sale", "for a " + SIZE[size] + " sale")}</b></p>}
         <CostChart snaps={snaps} size={size} />
         {snaps.length > 0 && <details className="mini"><summary>Show the recorded numbers</summary>
           <table className="t"><thead><tr><th scope="col">Checked</th><th scope="col">Verdict</th>{SNAP_SIZES.map((u) => <th key={u} scope="col">Sell {SIZE[u]}</th>)}<th scope="col">Liquidity</th></tr></thead>
             <tbody>{snaps.slice().reverse().map((s) => <tr key={s.id}><td>{when(s.at)}{s.source === "first-watch" ? " (first watch)" : ""}</td><td className={"t-" + s.verdict}>{LABEL[s.verdict]}</td>
-              {SNAP_SIZES.map((u) => { const c = costAt(s, u); return <td key={u} className="num">{c.kind === "executionShortfall" ? <>Execution shortfall {pct(c.value)}{c.jpi != null && <span className="dd-sub">Jupiter price impact {pct(c.jpi)}</span>}</> : c.kind === "estimatedPoolImpact" ? "Estimated pool impact " + pct(c.value) : c.kind === "noRoute" ? "No route" : "Unknown"}</td>; })}
+              {SNAP_SIZES.map((u) => { const c = costAt(s, u); return <td key={u} className="num">{c.kind === "executionShortfall" ? <>Less than screen price {pct(c.value)}{c.jpi != null && <span className="dd-sub">Jupiter price impact {pct(c.jpi)}</span>}</> : c.kind === "estimatedPoolImpact" ? "Estimated pool impact " + pct(c.value) : c.kind === "noRoute" ? "No route" : "Unknown"}</td>; })}
               <td className="num">{usd(s.reserve)}</td></tr>)}</tbody></table>
         </details>}
         {d.changes?.length > 0 ? <><h3>Verdict changes</h3><ul>{d.changes.map((c, i) => <li key={i}>{when(c.at)}: {LABEL[c.from]} → {LABEL[c.to]}</li>)}</ul></> : <p className="mini-note">No verdict changes recorded yet.</p>}

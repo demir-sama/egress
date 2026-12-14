@@ -5,7 +5,7 @@ export const metadata = { title: "Method and FAQ", description: "How Egress deci
 const FAQ = [
   [
     "What does each door mean?",
-    "Open (easy to sell): selling the whole position costs under 2% (the execution shortfall when Jupiter quotes it, else the estimated pool impact) and nothing locks the door. Narrow (sell in pieces): that cost is 2 to 10%, or there is a warning such as mint authority, concentrated holders or a very new pool. Jammed (can't sell): over 10%, under $1,000 of liquidity, an impostor ticker, a honeypot flag, or an issuer that can freeze an unlisted token."
+    "Open (easy to sell): selling the whole position costs under 2% (the less than screen price when Jupiter quotes it, else the estimated pool impact) and nothing locks the door. Narrow (sell in pieces): that cost is 2 to 10%, or there is a warning such as mint authority, concentrated holders or a very new pool. Jammed (hard to sell): over 10%, under $1,000 of liquidity, an impostor ticker, a honeypot flag, or an issuer that can freeze an unlisted token."
   ],
   [
     "How is estimated pool impact worked out?",
@@ -80,9 +80,9 @@ export default function Methodology() {
       <div className="t-wrap"><table className="t">
         <thead><tr><th scope="col">Verdict</th><th scope="col">Rule</th></tr></thead>
         <tbody>
-          <tr><td className="t-walk">Open · easy to sell</td><td>Selling the whole position costs ≤ {THRESHOLDS.walkMaxSlip * 100}% (execution shortfall when Jupiter quoted it, else estimated pool impact), and no red or amber signal.</td></tr>
+          <tr><td className="t-walk">Open · easy to sell</td><td>Selling the whole position costs ≤ {THRESHOLDS.walkMaxSlip * 100}% (less than screen price when Jupiter quoted it, else estimated pool impact), and no red or amber signal.</td></tr>
           <tr><td className="t-squeeze">Narrow · sell in pieces</td><td>That cost is {THRESHOLDS.walkMaxSlip * 100} to {THRESHOLDS.squeezeMaxSlip * 100}%, or any amber signal: mint authority, top-10 holders ≥ {THRESHOLDS.concentrationPct}% (≥ {THRESHOLDS.widelyConcentrationPct}% for deep, widely traded tokens), oldest pool under {THRESHOLDS.youngPoolDays} days, freeze authority on a listed token, a thin crowd, or an uncertain reference price.</td></tr>
-          <tr><td className="t-stuck">Jammed · can't sell</td><td>Cost over {THRESHOLDS.squeezeMaxSlip * 100}%, under ${THRESHOLDS.minLiquidityUsd.toLocaleString("en-US")} in pools, no Jupiter route to USDC, an impostor ticker, a honeypot flag, or freeze authority on an unlisted token.</td></tr>
+          <tr><td className="t-stuck">Jammed · hard to sell</td><td>Cost over {THRESHOLDS.squeezeMaxSlip * 100}%, under ${THRESHOLDS.minLiquidityUsd.toLocaleString("en-US")} in pools, no Jupiter route to USDC, an impostor ticker, a honeypot flag, or freeze authority on an unlisted token.</td></tr>
           <tr><td>Unknown · can't tell</td><td>No liquidity figure from CoinGecko and no live quote. Missing data is never shown as Open.</td></tr>
         </tbody>
       </table></div>
@@ -106,8 +106,8 @@ export default function Methodology() {
       <table className="t">
         <thead><tr><th>Name</th><th>What it is</th><th>Used for</th></tr></thead>
         <tbody>
-          <tr><td><b>Execution shortfall</b></td><td>Reference value minus a live Jupiter quote's USDC proceeds, in $ and %. The reference is <b>CoinGecko price × balance</b> (the value a wallet app shows), or CoinGecko price × amount in the sell simulator.</td><td><b>Drives the verdict whenever a live quote exists</b>, and is the quoted part of the Exit Gap. It is what the sale actually pays against what the wallet shows, which is the question Egress answers.</td></tr>
-          <tr><td><b>Jupiter price impact</b></td><td>The <code>priceImpactPct</code> field exactly as Jupiter reports it for that swap (Jupiter gives a fraction; 1 means 100%, and Jupiter caps it there).</td><td>Shown next to the execution shortfall for comparison. <b>Never used for a verdict or a total</b>: Jupiter measures it against its own reference price, which can differ from CoinGecko's and leaves out the gap between the two prices.</td></tr>
+          <tr><td><b>Less than screen price</b></td><td>Reference value minus a live Jupiter quote's USDC proceeds, in $ and %. The reference is <b>CoinGecko price × balance</b> (the value a wallet app shows), or CoinGecko price × amount in the sell simulator.</td><td><b>Drives the verdict whenever a live quote exists</b>, and is the quoted part of the Exit Gap. It is what the sale actually pays against what the wallet shows, which is the question Egress answers.</td></tr>
+          <tr><td><b>Jupiter price impact</b></td><td>The <code>priceImpactPct</code> field exactly as Jupiter reports it for that swap (Jupiter gives a fraction; 1 means 100%, and Jupiter caps it there).</td><td>Shown next to the less than screen price for comparison. <b>Never used for a verdict or a total</b>: Jupiter measures it against its own reference price, which can differ from CoinGecko's and leaves out the gap between the two prices.</td></tr>
           <tr><td><b>Estimated pool impact</b></td><td>The constant-product model V ÷ (T + V), with T = CoinGecko's token liquidity total (the token's side only, not halved).</td><td><b>Drives the verdict only when no live quote exists</b>, and is the estimated part of the Exit Gap. Red flags (no route, impostor, honeypot, freeze on an unlisted token, under $1,000 liquidity) override both.</td></tr>
         </tbody>
       </table>
@@ -120,7 +120,7 @@ export default function Methodology() {
         <li><b>Can't verify ($0, shown apart):</b> no liquidity figure and no quote. Missing data is never treated as safe.</li>
         <li><b>Price uncertain (set aside):</b> when the reference price is disputed, a live quote's proceeds still count as recoverable (that is real USDC), and the rest of the shown value is set aside as <b>price uncertain</b>. It is shown as its own amount and kept out of the Exit Gap, because Egress can't honestly say how much of it is a sale cost and how much is a wrong price. With no quote, the whole shown value is set aside.</li>
       </ol>
-      <p>The gap splits exactly into execution shortfall (quoted holdings), estimated pool impact (holdings without a quote), no way out, and can't verify. Exit efficiency = recoverable ÷ shown. Labels: <b>Live quote</b> (under 2 minutes old), <b>Cached quote</b> (older, with its age), <b>Estimate</b> (pool-size maths), <b>Unavailable</b>, <b>Recorded sample</b>. Confidence is High when live quotes back at least 80% of the shown value and under 5% can't be verified, Medium at 50% or more, and Low otherwise. When CoinGecko gives a token no price, Egress uses the price in its deepest pool, says so, and lowers the confidence. Every check lists what it covered: the 10 largest tokens get quotes, the 12 largest (8 on the free plan) get safety checks, tokens under $1 are skipped, and at most 100 holdings are read per wallet.</p>
+      <p>The gap splits exactly into less than screen price (quoted holdings), estimated pool impact (holdings without a quote), no way out, and can't verify. Exit efficiency = recoverable ÷ shown. Labels: <b>Live quote</b> (under 2 minutes old), <b>Cached quote</b> (older, with its age), <b>Estimate</b> (pool-size maths), <b>Unavailable</b>, <b>Recorded sample</b>. Confidence is High when live quotes back at least 80% of the shown value and under 5% can't be verified, Medium at 50% or more, and Low otherwise. When CoinGecko gives a token no price, Egress uses the price in its deepest pool, says so, and lowers the confidence. Every check lists what it covered: the 10 largest tokens get quotes, the 12 largest (8 on the free plan) get safety checks, tokens under $1 are skipped, and at most 100 holdings are read per wallet.</p>
 
       <h2 id="stale">How stale data is caught</h2>
       <ul>
@@ -133,8 +133,8 @@ export default function Methodology() {
       </ul>
 
       <h2 id="history">Exit health history</h2>
-      <p><b>Recorded by Egress.</b> Egress's server checks each watched token about once a day (Vercel Cron, four daily jobs, give or take an hour on the free plan). It is not real-time. Each check stores the token's price, pool liquidity, 24 h volume, the verdict for a $1,000 sale, and the cost of selling $100, $1k and $10k, each under its own name: execution shortfall when Jupiter quoted it (with Jupiter price impact kept beside it for comparison), estimated pool impact when it didn't, or no route.</p>
-      <p><b>Easier or harder.</b> The trend compares the latest check with the earliest check that used the same measurement at the same size. An execution shortfall is never compared with an estimated pool impact, and Jupiter price impact never drives the trend. A move under 0.25 points counts as steady. Losing a Jupiter route counts as harder; finding one as easier.</p>
+      <p><b>Recorded by Egress.</b> Egress's server checks each watched token about once a day (Vercel Cron, four daily jobs, give or take an hour on the free plan). It is not real-time. Each check stores the token's price, pool liquidity, 24 h volume, the verdict for a $1,000 sale, and the cost of selling $100, $1k and $10k, each under its own name: less than screen price when Jupiter quoted it (with Jupiter price impact kept beside it for comparison), estimated pool impact when it didn't, or no route.</p>
+      <p><b>Easier or harder.</b> The trend compares the latest check with the earliest check that used the same measurement at the same size. A less-than-screen-price figure is never compared with an estimated pool impact, and Jupiter price impact never drives the trend. A move under 0.25 points counts as steady. Losing a Jupiter route counts as harder; finding one as easier.</p>
       <p><b>Backfill.</b> Past daily volume and price for the main pool come from CoinGecko onchain OHLCV and are labelled backfill. They show trading activity, not exit cost, and are never drawn as Egress snapshots.</p>
       <p><b>Watching.</b> Anyone can watch a token without an account. The list lives in your browser; the shared daily list stores only the token address (up to 150 tokens). Alerts show in the app when you come back: no emails or push messages.</p>
 

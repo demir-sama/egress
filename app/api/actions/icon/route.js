@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
 const COLORS = { walk: "#27ef8e", squeeze: "#fcba43", stuck: "#fd736f", none: "#27ef8e", door: "#27ef8e", unknown: "#adbcb3" };
-const WORDS = { walk: "OPEN · easy to sell", squeeze: "NARROW · sell in pieces", stuck: "JAMMED · can't sell", none: "NO REAL GAP", door: "EXIT CHECK", unknown: "CAN'T TELL" };
+const WORDS = { walk: "OPEN · easy to sell", squeeze: "NARROW · sell in pieces", stuck: "JAMMED · hard to sell", none: "NO REAL GAP", door: "EXIT CHECK", unknown: "CAN'T TELL" };
 
 /** Blink icon: the exit sign plus a verdict word. Square PNG. */
 export function GET(req) {

@@ -59,7 +59,7 @@ test("red flags override all three measurements", () => {
 
 test("labels never mix: each text names only its own measurement", () => {
   const q = hold({}, { quote: { ok: true, outUsd: 9500, priceImpactPct: 0.001 } });
-  assert.match(q.reason, /Execution shortfall/); assert.doesNotMatch(q.reason, /pool impact/i);
+  assert.match(q.reason, /Less than screen price/); assert.doesNotMatch(q.reason, /pool impact/i);
   assert.doesNotMatch(q.reason, /Jupiter price impact/);
   assert.equal(recoverableOf(q).kind, "shortfall");
   const e = hold({ value_usd: "100000", total_reserve_in_usd: "1000000" });
@@ -84,5 +84,5 @@ test("sell simulator rows carry the three measurements separately", () => {
 
 test("UI and docs use the exact names", () => {
   const files = ["components/HoldingCard.js", "components/Ladder.js", "app/methodology/page.js", "README.md"].map((f) => readFileSync(new URL("../" + f, import.meta.url), "utf8"));
-  for (const s of files) for (const name of ["Execution shortfall", "Jupiter price impact", "Estimated pool impact"]) assert.ok(s.includes(name) || s.includes(name.toLowerCase()), name);
+  for (const s of files) for (const name of ["Less than screen price", "Jupiter price impact", "Estimated pool impact"]) assert.ok(s.includes(name) || s.includes(name.toLowerCase()), name);
 });
